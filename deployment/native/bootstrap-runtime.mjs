@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseEnv } from 'node:util';
 import { findModelFiles } from './model-inventory.mjs';
-import { assertInitialCounts, hasSchemaIndex } from './bootstrap-contract.mjs';
+import { REHEARSAL_DB, MARKER, assertRehearsalTarget, assertInitialCounts, hasSchemaIndex } from './bootstrap-contract.mjs';
+import { ATLAS_DB, ATLAS_MARKER, assertAtlasBootstrapQualified, assertAtlasTarget, assertAtlasConnection } from './bootstrap-atlas-contract.mjs';
 import { runLockedBootstrap } from './bootstrap-lock.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -25,10 +26,21 @@ async function verifyCorpora() {
     }
 }
 
-export async function runBootstrap({ uri, database, markerName, founderCredentials, local, assertConnected, onStage }) {
-    let stage = 'configuration';
-    const setStage = (value) => { stage = value; onStage(value); };
-    setStage(stage);
+export async function runBootstrap({ uri, database, markerName, founderCredentials, local, args, onStage }) {
+    // Enforce the same immutable target boundaries even when called as a module.
+    if (local === true) {
+        assertRehearsalTarget(uri, database, args);
+        if (database !== REHEARSAL_DB || markerName !== MARKER) throw new Error('Cible locale incohérente');
+    } else if (local === false) {
+        assertAtlasBootstrapQualified();
+        if (process.platform !== 'linux' || !process.getuid || process.getuid() === 0
+            || database !== ATLAS_DB || markerName !== ATLAS_MARKER) throw new Error('Cible Atlas incohérente');
+        assertAtlasTarget(uri, args);
+    } else {
+        throw new Error('Mode de bootstrap inconnu');
+    }
+    const setStage = (value) => onStage(value);
+    setStage('configuration');
     const example = local ? join(root, '.env.example') : join(root, 'deployment/native/production.env.example');
     const template = parseEnv(await readFile(example, 'utf8'));
     Object.assign(process.env, template, {
@@ -90,7 +102,12 @@ export async function runBootstrap({ uri, database, markerName, founderCredentia
         if (db.databaseName !== database) throw new Error('Base connectée inattendue');
         await db.admin().command({ ping: 1 });
         const hello = await db.admin().command({ hello: 1 });
-        assertConnected(db.databaseName, hello);
+        if (local) {
+            assertRehearsalTarget(uri, db.databaseName, args);
+            if (hello.setName !== 'rs0' || !hello.isWritablePrimary) throw new Error('Replica set inattendu');
+        } else {
+            assertAtlasConnection(db.databaseName, hello);
+        }
         setStage('transaction-read');
         const session = await mongoose.startSession();
         try {
@@ -103,84 +120,84 @@ export async function runBootstrap({ uri, database, markerName, founderCredentia
         const names = async () => (await db.listCollections({}, { nameOnly: true }).toArray()).map(({ name }) => name);
         setStage('virgin-lock');
         return await runLockedBootstrap({ db, names, markerName, onStage: setStage, execute: async (advance) => {
-        await advance('schema-indexes');
-        for (const model of Object.values(models)) {
-            await model.createCollection();
-            await model.createIndexes();
-        }
-        await advance('operational-indexes');
-        await migrateSubscriptionLifecycleIndexes();
-        await hardenOperationalIndexes();
-        let schemaIndexes = 0;
-        for (const model of Object.values(models)) {
-            const actual = await model.collection.indexes();
-            for (const [key, options] of model.schema.indexes()) {
-                if (!hasSchemaIndex(actual, key, options)) throw new Error('Index manquant : ' + model.modelName);
-                schemaIndexes++;
+            await advance('schema-indexes');
+            for (const model of Object.values(models)) {
+                await model.createCollection();
+                await model.createIndexes();
             }
-        }
+            await advance('operational-indexes');
+            await migrateSubscriptionLifecycleIndexes();
+            await hardenOperationalIndexes();
+            let schemaIndexes = 0;
+            for (const model of Object.values(models)) {
+                const actual = await model.collection.indexes();
+                for (const [key, options] of model.schema.indexes()) {
+                    if (!hasSchemaIndex(actual, key, options)) throw new Error('Index manquant : ' + model.modelName);
+                    schemaIndexes++;
+                }
+            }
 
-        await advance('system-seeds');
-        const plans = await seedPlans();
-        if (plans.created.length !== 1 || plans.skipped.length !== 0) throw new Error('Plan initial non créé');
-        await seedPlatformRoles();
-        await advance('founder');
-        const founder = await seedSuperAdmin(credentials);
-        if (!founder.created || !founder.founderMembershipCreated) throw new Error('Fondateur non créé');
-        const actorId = founder.userId;
-        await advance('global-governance');
-        await seedM003ReferenceGovernance({ userId: actorId });
-        await advance('reference-v9');
-        const reference = await seedM002Reference({ dataset, actorId });
-        await advance('prices-v3');
-        const priceResult = await seedM003GlobalIndicativePrices({ dataset: prices, actorId });
-        await advance('invariants');
-        const counts = {};
-        for (const [name, model] of Object.entries(models)) counts[name] = await model.countDocuments();
-        assertInitialCounts(counts, {
-            User: 1, AuthIdentity: 1, PlatformTeamMember: 1, PlatformRole: SYSTEM_PLATFORM_ROLE_PRESETS.length,
-            ApplicationGlobalRole: 1, ApplicationGlobalMember: 1, Plan: 1, Workspace: 0,
-            ProductCategory: dataset.categories.length, CanonicalProduct: dataset.products.length,
-            ProductVariety: 0, ProductCharacteristic: 10,
-            ProductVariant: 488, ProductReferenceBootstrapRun: 1,
-            IndicativePrice: prices.prices.length,
-        });
-        if (reference.skipped || priceResult.created !== prices.prices.length
-            || priceResult.skippedExisting !== 0) throw new Error('Corpus incomplet');
-        const user = await models.User.findOne({ emailCanonical: canonicalizeEmail(credentials.email), platformRole: 'super_admin', status: 'active' });
-        if (!user || !await models.AuthIdentity.exists({ user: user._id, provider: 'local' })) throw new Error('Fondateur absent');
-        const platform = await models.PlatformRole.findOne({ key: 'super_admin', isSystem: true, status: 'active' });
-        const global = await models.ApplicationGlobalRole.findOne({ key: 'business_reference_governor', isSystem: true, status: 'active' });
-        if (!platform || !global
-            || !await models.PlatformTeamMember.exists({ user: user._id, role: platform._id, isFounder: true, status: 'active' })
-            || !await models.ApplicationGlobalMember.exists({ user: user._id, role: global._id, status: 'active' })) {
-            throw new Error('Gouvernance absente');
-        }
-        if (await models.IndicativePrice.countDocuments({ workspace: null, dossier: null }) !== prices.prices.length) {
-            throw new Error('Prix non exclusivement globaux');
-        }
-        const samePermissions = (actual, expected) =>
-            isDeepStrictEqual([...actual].sort(), [...expected].sort());
-        for (const preset of SYSTEM_PLATFORM_ROLE_PRESETS) {
-            const role = await models.PlatformRole.findOne({ key: preset.key, status: 'active', isSystem: true });
-            if (!role || !samePermissions(role.permissions, preset.permissions)) throw new Error('Permissions Platform incohérentes');
-        }
-        if (!samePermissions(global.permissions, BUSINESS_REFERENCE_GOVERNOR_ROLE.permissions)) {
-            throw new Error('Permissions globales incohérentes');
-        }
-        const baseline = INITIAL_PLAN_DEFINITIONS[0];
-        const plan = await models.Plan.findOne({ systemRole: baseline.systemRole });
-        if (!plan || ['key', 'status', 'isPublic', 'trialEnabled', 'trialDurationDays', 'currency',
-            'priceMonthlyExclTaxMinor', 'priceYearlyExclTaxMinor'].some((field) => plan[field] !== baseline[field])
-            || !samePermissions(plan.features, baseline.features)
-            || !isDeepStrictEqual(Object.fromEntries(plan.limits), { ...baseline.limits })) {
-            throw new Error('Plan baseline incohérent');
-        }
-        const known = new Set([markerName, ...Object.values(models).map((model) => model.collection.name)]);
-        if ((await names()).some((name) => !known.has(name))) throw new Error('Collection inattendue');
-        return { database, models: Object.keys(models).length, schemaIndexes,
-            users: counts.User, workspaces: counts.Workspace, products: counts.CanonicalProduct,
-            variants: counts.ProductVariant, globalPrices: counts.IndicativePrice };
+            await advance('system-seeds');
+            const plans = await seedPlans();
+            if (plans.created.length !== 1 || plans.skipped.length !== 0) throw new Error('Plan initial non créé');
+            await seedPlatformRoles();
+            await advance('founder');
+            const founder = await seedSuperAdmin(credentials);
+            if (!founder.created || !founder.founderMembershipCreated) throw new Error('Fondateur non créé');
+            const actorId = founder.userId;
+            await advance('global-governance');
+            await seedM003ReferenceGovernance({ userId: actorId });
+            await advance('reference-v9');
+            const reference = await seedM002Reference({ dataset, actorId });
+            await advance('prices-v3');
+            const priceResult = await seedM003GlobalIndicativePrices({ dataset: prices, actorId });
+            await advance('invariants');
+            const counts = {};
+            for (const [name, model] of Object.entries(models)) counts[name] = await model.countDocuments();
+            assertInitialCounts(counts, {
+                User: 1, AuthIdentity: 1, PlatformTeamMember: 1, PlatformRole: SYSTEM_PLATFORM_ROLE_PRESETS.length,
+                ApplicationGlobalRole: 1, ApplicationGlobalMember: 1, Plan: 1, Workspace: 0,
+                ProductCategory: dataset.categories.length, CanonicalProduct: dataset.products.length,
+                ProductVariety: 0, ProductCharacteristic: 10,
+                ProductVariant: 488, ProductReferenceBootstrapRun: 1,
+                IndicativePrice: prices.prices.length,
+            });
+            if (reference.skipped || priceResult.created !== prices.prices.length
+                || priceResult.skippedExisting !== 0) throw new Error('Corpus incomplet');
+            const user = await models.User.findOne({ emailCanonical: canonicalizeEmail(credentials.email), platformRole: 'super_admin', status: 'active' });
+            if (!user || !await models.AuthIdentity.exists({ user: user._id, provider: 'local' })) throw new Error('Fondateur absent');
+            const platform = await models.PlatformRole.findOne({ key: 'super_admin', isSystem: true, status: 'active' });
+            const global = await models.ApplicationGlobalRole.findOne({ key: 'business_reference_governor', isSystem: true, status: 'active' });
+            if (!platform || !global
+                || !await models.PlatformTeamMember.exists({ user: user._id, role: platform._id, isFounder: true, status: 'active' })
+                || !await models.ApplicationGlobalMember.exists({ user: user._id, role: global._id, status: 'active' })) {
+                throw new Error('Gouvernance absente');
+            }
+            if (await models.IndicativePrice.countDocuments({ workspace: null, dossier: null }) !== prices.prices.length) {
+                throw new Error('Prix non exclusivement globaux');
+            }
+            const samePermissions = (actual, expected) =>
+                isDeepStrictEqual([...actual].sort(), [...expected].sort());
+            for (const preset of SYSTEM_PLATFORM_ROLE_PRESETS) {
+                const role = await models.PlatformRole.findOne({ key: preset.key, status: 'active', isSystem: true });
+                if (!role || !samePermissions(role.permissions, preset.permissions)) throw new Error('Permissions Platform incohérentes');
+            }
+            if (!samePermissions(global.permissions, BUSINESS_REFERENCE_GOVERNOR_ROLE.permissions)) {
+                throw new Error('Permissions globales incohérentes');
+            }
+            const baseline = INITIAL_PLAN_DEFINITIONS[0];
+            const plan = await models.Plan.findOne({ systemRole: baseline.systemRole });
+            if (!plan || ['key', 'status', 'isPublic', 'trialEnabled', 'trialDurationDays', 'currency',
+                'priceMonthlyExclTaxMinor', 'priceYearlyExclTaxMinor'].some((field) => plan[field] !== baseline[field])
+                || !samePermissions(plan.features, baseline.features)
+                || !isDeepStrictEqual(Object.fromEntries(plan.limits), { ...baseline.limits })) {
+                throw new Error('Plan baseline incohérent');
+            }
+            const known = new Set([markerName, ...Object.values(models).map((model) => model.collection.name)]);
+            if ((await names()).some((name) => !known.has(name))) throw new Error('Collection inattendue');
+            return { database, models: Object.keys(models).length, schemaIndexes,
+                users: counts.User, workspaces: counts.Workspace, products: counts.CanonicalProduct,
+                variants: counts.ProductVariant, globalPrices: counts.IndicativePrice };
         } });
     } finally {
         await mongoose.disconnect();

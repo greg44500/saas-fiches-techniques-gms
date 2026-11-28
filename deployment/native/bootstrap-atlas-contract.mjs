@@ -1,5 +1,10 @@
 export const ATLAS_DB = 'fichepilot_beta';
 export const ATLAS_MARKER = '__fichepilot_bootstrap_atlas';
+// Only change after Core integration, review and explicit qualification.
+const ATLAS_BOOTSTRAP_QUALIFIED = false;
+export function assertAtlasBootstrapQualified() {
+    if (!ATLAS_BOOTSTRAP_QUALIFIED) throw new Error('Bootstrap Atlas non qualifié');
+}
 const hostnamePattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+\.mongodb\.net$/;
 const allowed = new Map([
     ['retrywrites', (v) => v === 'true'], ['w', (v) => v === 'majority'],
@@ -11,6 +16,8 @@ export function assertAtlasTarget(uri, args) {
     try {
         if (args.length !== 2 || args[0] !== '--confirm-atlas-bootstrap' || !hostnamePattern.test(args[1])
             || typeof uri !== 'string' || uri !== uri.trim() || /[\s\\]/.test(uri)) throw new Error();
+        // Do not accept a path normalized by URL (dot segments, encoding, fragment).
+        if (!/^mongodb\+srv:\/\/[^@/?#]+@[^@/?#]+\/fichepilot_beta\?[^#]+$/.test(uri)) throw new Error();
         const parsed = new URL(uri);
         if (parsed.protocol !== 'mongodb+srv:' || parsed.hostname !== args[1] || parsed.port || parsed.hash
             || parsed.pathname !== '/' + ATLAS_DB || !decodeURIComponent(parsed.username).trim()

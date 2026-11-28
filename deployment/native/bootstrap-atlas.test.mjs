@@ -14,6 +14,7 @@ test('Atlas: cible confirmée indépendamment, URI authentifiée et options ferm
     for (const bad of [uri.replace(host, 'other.example.mongodb.net'), uri.replace(ATLAS_DB, 'fichepilot_bootstrap_test'),
         uri.replace('mongodb+srv:', 'mongodb:'), uri.replace('fake:fake@', ''), uri + '&tls=false',
         uri + '&ssl=false', uri + '&tlsAllowInvalidCertificates=true', uri + '&W=majority', uri + '#fragment',
+        uri.replace('/fichepilot_beta', '/other/../fichepilot_beta'), uri + '#',
         uri.replace('w=majority', 'w=1'), uri.replace('&w=majority', ''), uri.replace(ATLAS_DB, 'admin')]) {
         assert.throws(() => assertAtlasTarget(bad, args), { message: 'Cible Atlas ou confirmation invalide' });
     }
@@ -39,6 +40,15 @@ test('CLI Atlas verrouillée avant qualification, sans import Mongoose ni lectur
     assert.equal(result.status, 1);
     assert.match(result.stderr, /qualification/);
     assert.doesNotMatch(result.stderr, /not a real secret/);
+});
+
+test('runtime partagé : refuse les cibles arbitraires avant configuration et connexion', async () => {
+    const { runBootstrap } = await import('./bootstrap-runtime.mjs');
+    const common = { uri, database: ATLAS_DB, markerName: ATLAS_MARKER, args,
+        onStage: () => assert.fail('Aucune configuration ni connexion autorisée') };
+    await assert.rejects(runBootstrap({ ...common, local: false }), /non qualifié/);
+    await assert.rejects(runBootstrap({ ...common, local: true }), /Cible ou confirmation/);
+    await assert.rejects(runBootstrap({ ...common, local: undefined }), /Mode de bootstrap inconnu/);
 });
 
 function fakeDatabase({ initial = [], failUpdate = false } = {}) {
