@@ -6,13 +6,22 @@ import { assertAtlasTarget, assertAtlasConnection, parseBootstrapInput, ATLAS_DB
 import { runLockedBootstrap, LOCK_ID } from './bootstrap-lock.mjs';
 
 const host = 'gms-beta.example.mongodb.net';
-const uri = 'mongodb+srv://fake:fake@' + host + '/' + ATLAS_DB + '?retryWrites=true&w=majority';
+// Synthetic URL components for parser-only tests; no Atlas credentials or network access.
+const fixtureUrl = new URL('mongodb+srv://' + host + '/' + ATLAS_DB);
+fixtureUrl.username = 'test-only-user';
+fixtureUrl.password = 'test-only-password';
+fixtureUrl.searchParams.set('retryWrites', 'true');
+fixtureUrl.searchParams.set('w', 'majority');
+const uri = fixtureUrl.href;
+const unauthenticatedUrl = new URL(uri);
+unauthenticatedUrl.username = '';
+unauthenticatedUrl.password = '';
 const args = ['--confirm-atlas-bootstrap', host];
 
 test('Atlas: cible confirmée indépendamment, URI authentifiée et options fermées', () => {
     assert.equal(assertAtlasTarget(uri, args), ATLAS_DB);
     for (const bad of [uri.replace(host, 'other.example.mongodb.net'), uri.replace(ATLAS_DB, 'fichepilot_bootstrap_test'),
-        uri.replace('mongodb+srv:', 'mongodb:'), uri.replace('fake:fake@', ''), uri + '&tls=false',
+        uri.replace('mongodb+srv:', 'mongodb:'), unauthenticatedUrl.href, uri + '&tls=false',
         uri + '&ssl=false', uri + '&tlsAllowInvalidCertificates=true', uri + '&W=majority', uri + '#fragment',
         uri.replace('/fichepilot_beta', '/other/../fichepilot_beta'), uri + '#',
         uri.replace('w=majority', 'w=1'), uri.replace('&w=majority', ''), uri.replace(ATLAS_DB, 'admin')]) {
