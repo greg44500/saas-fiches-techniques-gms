@@ -7,6 +7,7 @@
     "node": ">=24.7 <25"
   },
   "scripts": {
+    "test:private-beta": "node ../scripts/e2e/runPrivateBetaE2e.js",
     "test:prepare": "node ../scripts/e2e/prepareE2eEnvironment.js",
     "test": "npm run test:prepare && playwright test",
     "test:headed": "npm run test:prepare && playwright test --headed",

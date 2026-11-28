@@ -1,3 +1,9 @@
+## PRE-BETA-003 — première qualification Core v1.3.0 dans FichePilot (2026-11-28)
+
+PR #59, HEAD 9e444b0d9a3486530781310d641f7851314f3185 : Core Gate 46172241236 (job 141063016318) réussie : 450 fichiers backend / 2352 tests, 362 fichiers frontend / 1540 tests, 40 E2E ; lint/build/release:verify OK, 36 runners. Audit job 141063016007 : zéro vulnérabilité signalée dans chacun des trois lockfiles. Deployment Gate 46172241302 (job 141063016109) : 60/60 tests, scripts Linux syntaxiquement valides et build réussi. Aucun essai Atlas, Brevo réel v10 ou hôte Linux. Nouvelle campagne D-020 fermée préparée, non encore validée, sur base dédiée private_e2e_test, configuration Playwright distincte ; les E2E ordinaires restent ouverts. Provenance core-origin.json et verrou Atlas inchangés jusqu'à qualification définitive.
+
+---
+
 ## PRE-BETA-003 — upgrade Core v1.3.0 (candidat, 2026-11-28)
 
 Core publié : v1.3.0, commit f5c465c37524148add68d5e6c15f8c9b237c254f, PR #52 et gate post-merge validées. Intégration Git avec historique sur core-update/v1.3.0, 59 fichiers non divergents et sept résolutions explicites. Les protections MongoDB/SMTP et les scripts M-001 à M-006 sont préservés. La provenance core-origin.json demeure celle du dernier Core qualifié dans le produit jusqu’à réussite des gates ; aucun déverrouillage Atlas, achat, migration ou déploiement. Qualification produit, puis mise à jour de provenance avant merge.

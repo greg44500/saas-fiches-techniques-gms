@@ -23,6 +23,7 @@ import {
 } from '../../backend/modules/workspaceMember/workspaceMember.model.js';
 import { canonicalizeEmail } from '../../backend/utils/canonicalizeEmail.js';
 import { hashPassword } from '../../backend/utils/password.js';
+import { inspectTestMongoTarget, assertConnectedTestDatabase } from '../../backend/utils/testMongoTarget.js';
 import { getE2eMongoUri } from './environment.js';
 import { E2E_PASSWORD } from './auth.js';
 
@@ -36,9 +37,11 @@ async function withE2eDatabase(callback) {
     await mongoose.disconnect();
   }
 
-  await mongoose.connect(getE2eMongoUri());
+  const target = inspectTestMongoTarget(getE2eMongoUri(), 'e2e');
+  await mongoose.connect(target.uri);
 
   try {
+    assertConnectedTestDatabase(mongoose.connection, target);
     return await callback();
   } finally {
     await mongoose.disconnect();

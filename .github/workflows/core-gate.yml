@@ -180,6 +180,9 @@ jobs:
       - name: Run canonical Core gate
         run: npm run release:check
 
+      - name: Qualify FichePilot private beta (D-020)
+        run: npm --prefix e2e run test:private-beta
+
       - name: MongoDB diagnostics on failure
         if: failure()
         run: |

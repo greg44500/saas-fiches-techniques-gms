@@ -12,13 +12,13 @@ import { E2E_FOUNDER } from './environment.js';
 
 /**
  * Crée une offre privée et une invitation D-020 réelles dans la base E2E.
- * Le bénéficiaire possède une identité Auth mais aucun Workspace : il
- * peut ainsi accepter sans réimplémenter le provisioning du Core.
+ * Le bénéficiaire peut être un nouveau compte ou un compte existant sans
+ * Workspace. Le service métier reste la seule source du token.
  *
  * Le token brut reste en mémoire dans le processus Playwright ; seuls son
  * hash et le snapshot de l'offre sont persistés par le service existant.
  */
-async function provisionExistingRecipientCommercialInvitation() {
+async function provisionCommercialInvitation({ existingRecipient = false, now = new Date() } = {}) {
   return withE2eDatabase(async () => {
     const suffix = randomUUID().replaceAll('-', '').slice(0, 12);
     const identity = {
@@ -27,7 +27,7 @@ async function provisionExistingRecipientCommercialInvitation() {
       email: 'beneficiaire.d020.' + suffix + '@example.test',
       password: E2E_PASSWORD,
     };
-    await registerUser(identity);
+    if (existingRecipient) await registerUser(identity);
 
     const founder = await User.findOne({
       emailCanonical: E2E_FOUNDER.email,
@@ -62,6 +62,7 @@ async function provisionExistingRecipientCommercialInvitation() {
       billingInterval: 'none',
       reason: 'Validation non-régression PRE-BETA-002',
       actorId: founder._id,
+      now,
     });
 
     return {
@@ -74,4 +75,7 @@ async function provisionExistingRecipientCommercialInvitation() {
   });
 }
 
-export { provisionExistingRecipientCommercialInvitation };
+const provisionExistingRecipientCommercialInvitation = () =>
+  provisionCommercialInvitation({ existingRecipient: true });
+
+export { provisionCommercialInvitation, provisionExistingRecipientCommercialInvitation };
