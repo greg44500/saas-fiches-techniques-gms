@@ -7,8 +7,8 @@ import { runApplyScheduledDowngradesJob } from './applyScheduledDowngrades.job.j
 try {
     await connectDB(env.MONGODB_URI);
     await runApplyScheduledDowngradesJob();
-} catch (error) {
-    console.error('Scheduled downgrade runner failed', error);
+} catch {
+    console.error('Scheduled downgrade runner failed', { code: 'JOB_FAILED' });
     process.exitCode = 1;
 } finally {
     await mongoose.connection.close();

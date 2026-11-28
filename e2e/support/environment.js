@@ -1,3 +1,5 @@
+import { inspectTestMongoTarget } from '../../backend/utils/testMongoTarget.js';
+
 const E2E_BACKEND_ORIGIN = 'http://127.0.0.1:5100';
 const E2E_FRONTEND_ORIGIN = 'http://127.0.0.1:5174';
 const DEFAULT_E2E_MONGODB_URI =
@@ -19,21 +21,9 @@ function getDatabaseName(mongodbUri) {
   }
 }
 
-/**
- * Interdit tout nettoyage destructif hors d'une base nommée explicitement E2E.
- * Le suffixe est volontairement plus strict que le simple `_test` utilisé par
- * Vitest afin qu'une commande Playwright ne puisse jamais viser sa base.
- */
+/** Refuse toute cible autre qu'un replica set local et une base E2E dédiée. */
 function assertSafeE2eMongoUri(mongodbUri) {
-  const databaseName = getDatabaseName(mongodbUri);
-
-  if (!databaseName.endsWith('_e2e_test')) {
-    throw new Error(
-      'Sécurité E2E : la base MongoDB doit se terminer par `_e2e_test`.',
-    );
-  }
-
-  return mongodbUri;
+  return inspectTestMongoTarget(mongodbUri, 'e2e').uri;
 }
 
 function getE2eMongoUri() {
@@ -46,6 +36,9 @@ function getE2eBackendEnvironment() {
   return {
     NODE_ENV: 'test',
     PORT: '5100',
+    HTTP_BIND_HOST: '127.0.0.1',
+    HTTP_TRUST_PROXY: 'none',
+    PUBLIC_REGISTRATION_ENABLED: 'true',
     CLIENT_URL: E2E_FRONTEND_ORIGIN,
     MONGODB_URI: getE2eMongoUri(),
     JWT_ACCESS_SECRET: 'e2e_test_jwt_access_secret_0123456789abcdef',
@@ -67,7 +60,7 @@ function getE2eBackendEnvironment() {
     FILE_STORAGE_PROVIDER: 'local',
     LOCAL_STORAGE_ROOT_DIR: 'uploads/e2e/files',
     UPLOAD_TEMP_DIR: 'uploads/e2e/tmp',
-    // L'antivirus reste obligatoire ; un chemin local peut être transmis
+    // L’antivirus reste obligatoire ; un chemin local peut être transmis
     // explicitement aux E2E Windows sans toucher à la politique backend.
     CLAMAV_BINARY_PATH: process.env.CLAMAV_BINARY_PATH?.trim() || 'clamscan',
     CLAMAV_SCAN_TIMEOUT_MS: '30000',

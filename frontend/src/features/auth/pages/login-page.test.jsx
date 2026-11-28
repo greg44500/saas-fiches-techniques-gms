@@ -5,9 +5,11 @@ import { MemoryRouter } from 'react-router';
 const mocks = vi.hoisted(() => ({
   login: vi.fn(),
   getPlatformContext: vi.fn(),
+  registrationPolicy: vi.fn(),
 }));
 
 vi.mock('@/features/auth/api/auth-api', () => ({
+  useGetRegistrationPolicyQuery: () => mocks.registrationPolicy(),
   useLoginMutation: () => [mocks.login, { isLoading: false }],
 }));
 
@@ -34,6 +36,7 @@ function renderLogin() {
 describe('LoginPage commercial invitation progress', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.registrationPolicy.mockReturnValue({ data: true });
     clearCommercialInvitationTokenInMemory();
   });
 
@@ -57,5 +60,24 @@ describe('LoginPage commercial invitation progress', () => {
       screen.queryByRole('navigation', { name: 'Activation de votre accès privé' }),
     ).not.toBeInTheDocument();
     expect(screen.getByText('Accédez à votre espace SaaS Core.')).toBeInTheDocument();
+  });
+});
+
+describe('LoginPage inscription publique', () => {
+  beforeEach(() => {
+    clearCommercialInvitationTokenInMemory();
+    mocks.registrationPolicy.mockReturnValue({ data: false });
+  });
+
+  it('masque la création de compte hors invitation si désactivée', () => {
+    renderLogin();
+    expect(screen.queryByRole('link', { name: 'Créer un compte' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mot de passe oublié ?' })).toBeInTheDocument();
+  });
+
+  it('conserve le lien dans le parcours commercial invité', () => {
+    setCommercialInvitationTokenInMemory(TOKEN);
+    renderLogin();
+    expect(screen.getByRole('link', { name: 'Créer un compte' })).toBeInTheDocument();
   });
 });

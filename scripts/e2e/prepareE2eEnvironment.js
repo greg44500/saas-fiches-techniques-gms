@@ -3,7 +3,10 @@ import {
   applyE2eBackendEnvironment,
 } from '../../e2e/support/environment.js';
 
-applyE2eBackendEnvironment();
+import { assertConnectedTestDatabase, inspectTestMongoTarget } from '../../backend/utils/testMongoTarget.js';
+
+const e2eEnvironment = applyE2eBackendEnvironment();
+const target = inspectTestMongoTarget(e2eEnvironment.MONGODB_URI, 'e2e');
 
 /**
  * Prépare un état déterministe avant le démarrage des serveurs Playwright.
@@ -35,6 +38,7 @@ async function prepareE2eEnvironment() {
   await connectDB(process.env.MONGODB_URI);
 
   try {
+    assertConnectedTestDatabase(mongoose.connection, target);
     await Promise.all(
       Object.values(mongoose.connection.collections).map((collection) =>
         collection.deleteMany({}),
@@ -57,9 +61,7 @@ async function prepareE2eEnvironment() {
   }
 }
 
-prepareE2eEnvironment().catch((error) => {
-  console.error('Échec de la préparation E2E :', {
-    message: error.message,
-  });
+prepareE2eEnvironment().catch(() => {
+  console.error('Échec de la préparation E2E : vérifier la cible locale et les fixtures.');
   process.exitCode = 1;
 });

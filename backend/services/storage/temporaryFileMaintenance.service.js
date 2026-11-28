@@ -6,6 +6,16 @@ import {
     temporaryFileService,
 } from "./temporaryFile.service.js";
 
+// Log only known filesystem codes; raw errors can contain absolute paths.
+const SAFE_FILESYSTEM_CODES = new Set([
+    'EACCES', 'EPERM', 'ENOENT', 'ENOTDIR', 'EISDIR', 'EIO',
+    'ENOSPC', 'EROFS', 'EBUSY', 'EMFILE', 'ENFILE',
+]);
+
+const safeFilesystemCode = (code) => SAFE_FILESYSTEM_CODES.has(code)
+    ? code
+    : 'UNKNOWN';
+
 
 /**
  * Construit l'orchestrateur de maintenance des fichiers temporaires.
@@ -81,14 +91,13 @@ const createTemporaryFileMaintenanceService = ({
             if (cleanupResult.failed > 0) {
                 /*
                  * Une anomalie individuelle n'annule pas les suppressions
-                 * réussies. Les détails permettent néanmoins d'identifier les
-                 * ressources qui nécessitent une intervention.
+                 * réussies. Les compteurs suffisent dans les journaux ; les détails restent
+                 * dans le résultat interne, jamais dans les logs.
                  */
                 logger.warn(
                     "La purge des fichiers temporaires s'est terminée avec des anomalies.",
                     {
                         ...cleanupSummary,
-                        failures: cleanupResult.failures,
                     },
                 );
             } else {
@@ -110,8 +119,7 @@ const createTemporaryFileMaintenanceService = ({
             logger.error(
                 "La purge des fichiers temporaires n'a pas pu être exécutée.",
                 {
-                    code: error.code ?? null,
-                    message: error.message,
+                    code: safeFilesystemCode(error?.code),
                 },
             );
 

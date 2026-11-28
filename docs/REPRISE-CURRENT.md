@@ -1,3 +1,9 @@
+## PRE-BETA-003 — upgrade Core v1.3.0 (candidat, 2026-11-28)
+
+Core publié : v1.3.0, commit f5c465c37524148add68d5e6c15f8c9b237c254f, PR #52 et gate post-merge validées. Intégration Git avec historique sur core-update/v1.3.0, 59 fichiers non divergents et sept résolutions explicites. Les protections MongoDB/SMTP et les scripts M-001 à M-006 sont préservés. La provenance core-origin.json demeure celle du dernier Core qualifié dans le produit jusqu’à réussite des gates ; aucun déverrouillage Atlas, achat, migration ou déploiement. Qualification produit, puis mise à jour de provenance avant merge.
+
+---
+
 ## PRE-BETA-003 — contrôleur Atlas candidat (2026-11-28)
 
 Contrôleur distinct et verrouillé avant qualification, runtime commun aux six seeds, verrou atomique par _id déterministe, progression persistée, aucun rejeu ni reset. Tests hors réseau préparés, non exécutés. Voir deployment/native/BOOTSTRAP-DATABASE.md. Preuve locale préservée, Core v1.2.1 intégré inchangé. Prochaines étapes : tests locaux du lot, audit Core et index, qualification et intégration Core, D-020/gate produit avant GO préachat. Aucun accès Atlas, PR, release ou achat.

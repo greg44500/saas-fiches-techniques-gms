@@ -6,6 +6,12 @@ La première release candidate formelle du Core est `v1.0.0-rc.1`, publiée le 2
 
 ## Unreleased
 
+### Core — intégration candidate v1.3.0 (28 novembre 2026)
+
+- Core publié au commit f5c465c37524148add68d5e6c15f8c9b237c254f ; durcissement runtime, inscription publique configurable, readiness, isolation des tests et dépendances auditées.
+- Préservation des scripts métier et de la dépendance Excel. Qualification du produit et provenance définitive en attente.
+- Notes Core : docs/releases/1.3.0.md.
+
 ### Added
 
 - ajout du corpus professionnel M-002 `m002-reference-v8` : 16 catégories, 381 Produits et 488 Références Produit, avec 126 nouvelles Références par rapport au v7, 6 anciennes Références génériques de fonds de tarte retirées et remplacées par des formats exploitables ;

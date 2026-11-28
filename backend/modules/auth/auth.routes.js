@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { env } from '../../config/env.js';
+import { createPublicRegistrationGuard } from './publicRegistration.middleware.js';
 import {
     forgotPasswordEmailRateLimiter,
     forgotPasswordIpRateLimiter,
@@ -19,6 +21,7 @@ import {
     passwordPolicy,
     refresh,
     register,
+    registrationPolicy,
     resetPassword,
 } from './auth.controller.js';
 import {
@@ -30,6 +33,8 @@ import {
 } from './auth.validation.js';
 
 const router = Router();
+
+router.get('/registration-policy', registrationPolicy);
 
 /**
  * Expose la représentation publique de la politique de mot de passe.
@@ -50,6 +55,7 @@ router.get(
 router.post(
     '/register',
     registerIpRateLimiter,
+    createPublicRegistrationGuard(env.PUBLIC_REGISTRATION_ENABLED),
     validateRequest({ body: registerSchema }),
     register,
 );

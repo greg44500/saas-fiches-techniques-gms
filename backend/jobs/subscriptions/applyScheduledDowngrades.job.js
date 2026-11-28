@@ -39,7 +39,7 @@ const runApplyScheduledDowngradesJob = async ({
         logger.info('Scheduled downgrades processed', result);
         return result;
     } catch (error) {
-        logger.error('Scheduled downgrade job failed', { message: error.message });
+        logger.error('Scheduled downgrade job failed', { code: 'JOB_FAILED' });
         throw error;
     }
 };
