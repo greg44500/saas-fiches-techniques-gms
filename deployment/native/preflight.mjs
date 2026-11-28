@@ -13,11 +13,14 @@ export function inspectNativeConfig(config) {
     const exact = {
         HTTP_BIND_HOST: '127.0.0.1',
         HTTP_TRUST_PROXY: 'loopback',
-        PUBLIC_REGISTRATION_ENABLED: 'false',
         PORT: '5000',
     };
     for (const [field, expected] of Object.entries(exact)) {
         if (config[field] !== expected) errors.push(field + ' : profil natif invalide');
+    }
+    // The operator chooses the registration policy independently of Linux.
+    if (!['true', 'false'].includes(config.PUBLIC_REGISTRATION_ENABLED)) {
+        errors.push('PUBLIC_REGISTRATION_ENABLED : true ou false explicite requis');
     }
     const positiveIntegerFields = {
         UPLOAD_MAX_FILE_SIZE_BYTES: [1, 5242880],

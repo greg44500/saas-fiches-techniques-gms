@@ -64,6 +64,11 @@ test('les erreurs ne contiennent pas la valeur des secrets', () => {
     assert.equal(errors.includes(secret), false);
 });
 
-test('refuse l’inscription publique dans le profil bêta privée', () => {
-    assert.match(inspectNativeConfig({ ...valid(), PUBLIC_REGISTRATION_ENABLED: 'true' }).join(' '), /PUBLIC_REGISTRATION_ENABLED/);
+test('le réglage des inscriptions est explicite et indépendant du packaging Linux', () => {
+    for (const value of ['false', 'true']) {
+        assert.deepEqual(inspectNativeConfig({ ...valid(), PUBLIC_REGISTRATION_ENABLED: value }), []);
+    }
+    for (const value of [undefined, 'yes', '']) {
+        assert.match(inspectNativeConfig({ ...valid(), PUBLIC_REGISTRATION_ENABLED: value }).join(' '), /PUBLIC_REGISTRATION_ENABLED/);
+    }
 });

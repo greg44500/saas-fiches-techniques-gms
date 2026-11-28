@@ -1,3 +1,9 @@
+## PRE-BETA-003 — inscriptions sur invitation validées (2026-11-28)
+
+Décision explicite du propriétaire : pendant la bêta, uniquement les utilisateurs invités ; bloquer l'inscription spontanée. Aucun nouveau profil ou rôle. Modèle natif false, préflight accepte les booléens explicites (séparation de l'exploitation et de l'infrastructure), GO bêta exige false. Le Core en branche `hardening/pre-beta-003-runtime` au SHA `9d9ba40f338c47424d8c1bc51f19c6a8e0e3ac21` expose la politique publique à l'UI, conserve le parcours commercial avec token et teste la route réelle fermée ; tests non exécutés. D-020 exclut la baseline Free publique ; le Fondateur configurera une offre non publique selon conditions métier à valider, après bootstrap et avant invitations. Corpus V9 : 16 catégories et 381 produits ; V3 : 362 prix définis (fichiers, pas DB). Aucune nouvelle offre inventée. Répétition locale précédente toujours non confirmée ; Core intégré v1.2.1 inchangé. Aucun accès Atlas, achat, PR ou merge.
+
+---
+
 ## PRE-BETA-003 — contrat de premier déploiement et répétition locale (2026-11-28)
 
 Décision du propriétaire : un seul Fondateur Super administrateur au départ, seeds système, référentiel global V9 et prix V3, aucune donnée client/workspace importée. Invitations commerciales après recette et sauvegarde/restauration. Core en branche `hardening/pre-beta-003-runtime`, HEAD `7a2723ddef5af460dd5710ac40ecf69f3f4ca4b2` : garde HTTP de l'inscription publique configurable ; profil natif impose false, UI et parcours complets restent à qualifier. Le bootstrap local `bootstrap-rehearsal.mjs` cible exclusivement fichepilot_bootstrap_test sur rs0, refuse toute collection préexistante et conserve un marqueur. Tests préparés, exécution locale non prouvée ; aucun Atlas, achat ou migration historique exécutés. Campagnes publication/classification/inventaire précédentes encore non confirmées. Core intégré inchangé.
