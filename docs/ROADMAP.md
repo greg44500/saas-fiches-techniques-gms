@@ -1,3 +1,9 @@
+## PRE-BETA-003 — contrat de premier déploiement et répétition locale (2026-11-28)
+
+Décision du propriétaire : un seul Fondateur Super administrateur au départ, seeds système, référentiel global V9 et prix V3, aucune donnée client/workspace importée. Invitations commerciales après recette et sauvegarde/restauration. Core en branche `hardening/pre-beta-003-runtime`, HEAD `7a2723ddef5af460dd5710ac40ecf69f3f4ca4b2` : garde HTTP de l'inscription publique configurable ; profil natif impose false, UI et parcours complets restent à qualifier. Le bootstrap local `bootstrap-rehearsal.mjs` cible exclusivement fichepilot_bootstrap_test sur rs0, refuse toute collection préexistante et conserve un marqueur. Tests préparés, exécution locale non prouvée ; aucun Atlas, achat ou migration historique exécutés. Campagnes publication/classification/inventaire précédentes encore non confirmées. Core intégré inchangé.
+
+---
+
 ## PRE-BETA-003 — classification du bootstrap MongoDB vierge (2026-11-28)
 
 Les 36 runners et sept seeds sont classés dans deployment/native/bootstrap-classification.json ; analyse et limites dans BOOTSTRAP-DATABASE.md. Le plan candidat distingue index de schéma, index opérationnels additifs, reprises historiques et seeds canoniques. Aucun script d'écriture n'est lancé. Tests de cohérence préparés ; les tests de publication du lot précédent n'ont pas été confirmés. Prochain bloc : inventaire exhaustif des modèles/index et répétition sur base locale dédiée _bootstrap_test avant toute initialisation Atlas. Core intégré inchangé, aucun achat ni PR.

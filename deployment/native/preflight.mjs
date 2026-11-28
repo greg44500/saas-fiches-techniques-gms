@@ -13,6 +13,7 @@ export function inspectNativeConfig(config) {
     const exact = {
         HTTP_BIND_HOST: '127.0.0.1',
         HTTP_TRUST_PROXY: 'loopback',
+        PUBLIC_REGISTRATION_ENABLED: 'false',
         PORT: '5000',
     };
     for (const [field, expected] of Object.entries(exact)) {

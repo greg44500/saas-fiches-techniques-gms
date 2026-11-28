@@ -182,3 +182,5 @@ Références : [Node.js](https://nodejs.org/en/download),
 [Caddy](https://caddyserver.com/docs/install),
 [ClamAV](https://docs.clamav.net/manual/Installing.html),
 [systemd](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html).
+
+Le profil bêta privée impose PUBLIC_REGISTRATION_ENABLED=false. Cette protection exige la future intégration Core ; vérifier la route publique et les invitations avant ouverture, ainsi que la présentation frontend. Le bootstrap local décrit dans BOOTSTRAP-DATABASE.md ne peut pas initialiser Atlas.

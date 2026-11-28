@@ -63,3 +63,7 @@ test('les erreurs ne contiennent pas la valeur des secrets', () => {
     }).join(' ');
     assert.equal(errors.includes(secret), false);
 });
+
+test('refuse l’inscription publique dans le profil bêta privée', () => {
+    assert.match(inspectNativeConfig({ ...valid(), PUBLIC_REGISTRATION_ENABLED: 'true' }).join(' '), /PUBLIC_REGISTRATION_ENABLED/);
+});
