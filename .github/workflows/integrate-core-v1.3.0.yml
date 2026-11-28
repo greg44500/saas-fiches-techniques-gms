@@ -33,7 +33,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "$PRODUCT"
+          test "$(git rev-parse HEAD^)" = '08c825447891bb29a75980639e9b7824d448f5d1'
+          test "$(git rev-parse HEAD^^)" = "$PRODUCT"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$TEMPORARY"
           test "$(git diff --name-only "$PRODUCT" HEAD)" = "$TEMPORARY"
           git fetch --no-tags https://github.com/greg44500/saas-core-api.git refs/tags/v1.3.0
           test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$CORE"
@@ -67,7 +69,7 @@ jobs:
           const workflow = '.github/workflows/core-gate.yml';
           assert.equal(show(product, workflow), show(base, workflow).replaceAll('saas_core_test', 'saas_fiches_techniques_gms_test'));
           write(workflow, replace(show(core, workflow), 'saas_core_test', 'saas_fiches_techniques_gms_test'));
-          
+
           const manifest = 'package.json';
           const oldCore = json(base, manifest), oldProduct = json(product, manifest), newCore = json(core, manifest);
           const productOnlyScripts = Object.fromEntries(Object.entries(oldProduct.scripts).filter(([k]) => !(k in oldCore.scripts)));
@@ -96,7 +98,7 @@ jobs:
           mergedLock.packages[entry] = xlsxEntry;
           mergedLock.packages = Object.fromEntries(Object.entries(mergedLock.packages).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0));
           writeJson(lock, mergedLock);
-          
+
           const e2e = 'e2e/support/environment.js';
           let env = replace(show(core,e2e), 'saas_core_e2e_test', 'saas_fiches_techniques_gms_e2e_test');
           env = replace(env, "  CLAMAV_BINARY_PATH: process.env.CLAMAV_BINARY_PATH?.trim() || 'clamscan',", "  // L’antivirus reste obligatoire ; un chemin local peut être transmis\n    // explicitement aux E2E Windows sans toucher à la politique backend.\n    CLAMAV_BINARY_PATH: process.env.CLAMAV_BINARY_PATH?.trim() || 'clamscan',");
@@ -107,23 +109,23 @@ jobs:
           setup = replace(setup, '  try {\n    await Promise.all(', '  try {\n    assertConnectedTestDatabase(mongoose.connection, target);\n    await Promise.all(');
           setup = replace(setup, "prepareE2eEnvironment().catch((error) => {\n  console.error('Échec de la préparation E2E :', {\n    message: error.message,\n  });", "prepareE2eEnvironment().catch(() => {\n  console.error('Échec de la préparation E2E : vérifier la cible locale et les fixtures.');");
           write(prepare,setup);
-          
+
           const changelog = 'CHANGELOG.md';
           write(changelog, replace(show(product,changelog), '## Unreleased\n', '## Unreleased\n\n### Core — intégration candidate v1.3.0 (28 novembre 2026)\n\n- Core publié au commit ' + core + ' ; durcissement runtime, inscription publique configurable, readiness, isolation des tests et dépendances auditées.\n- Préservation des scripts métier et de la dépendance Excel. Qualification du produit et provenance définitive en attente.\n- Notes Core : docs/releases/1.3.0.md.\n'));
           const reprise = 'docs/REPRISE-CURRENT.md';
           write(reprise, '## PRE-BETA-003 — upgrade Core v1.3.0 (candidat, 2026-11-28)\n\nCore publié : v1.3.0, commit ' + core + ', PR #52 et gate post-merge validées. Intégration Git avec historique sur core-update/v1.3.0, 59 fichiers non divergents et sept résolutions explicites. Les protections MongoDB/SMTP et les scripts M-001 à M-006 sont préservés. La provenance core-origin.json demeure celle du dernier Core qualifié dans le produit jusqu’à réussite des gates ; aucun déverrouillage Atlas, achat, migration ou déploiement. Qualification produit, puis mise à jour de provenance avant merge.\n\n---\n\n' + show(product,reprise));
-          
+
           const deployGate = '.github/workflows/deployment-gate.yml';
           let deploy = show(product, deployGate);
           const previous = 'node --test deployment/preflight.test.mjs deployment/migration-plan.test.mjs deployment/mongo-verify.test.mjs deployment/native/packaging.test.mjs deployment/native/preflight.test.mjs deployment/native/host-check.test.mjs deployment/native/release-control.test.mjs deployment/native/bootstrap-plan.test.mjs deployment/native/model-inventory.test.mjs deployment/native/bootstrap-contract.test.mjs';
           deploy = replace(deploy, previous, previous + ' deployment/native/bootstrap-atlas.test.mjs');
           write(deployGate, deploy);
-          
+
           git('add','--', ...allowed, deployGate);
           git('rm','--',temporary);
           assert.equal(git('diff','--name-only','--diff-filter=U').trim(),'');
           const staged = git('diff','--cached','--name-only',product).trim().split('\n').filter(Boolean);
-          assert.deepEqual(staged.filter(p => !corePaths.includes(p) && p !== deployGate), []);
+          assert.deepEqual(staged.sort(), [...corePaths, deployGate].sort(), 'Unexpected or missing staged paths');
           for (const p of corePaths.filter(p => !allowed.includes(p))) {
             assert.equal(git('rev-parse', ':' + p).trim(), git('rev-parse', core + ':' + p).trim(), 'Core blob mismatch: ' + p);
           }
@@ -131,10 +133,16 @@ jobs:
           assert.equal(git('rev-parse', ':product-release.json').trim(), git('rev-parse', product + ':product-release.json').trim());
           console.log('Resolved seven divergent paths; verified 59 identical Core blobs, preserved product identities and native qualification.');
           NODE
-          git diff --cached --check
+          # Preserve the published Core Markdown blob exactly. Its four hard breaks
+          # are intentional; never relax whitespace checks for any other path.
+          test "$(git rev-parse ':docs/releases/1.3.0.md')" = '64c7e6228da9cd2469d85f16691a7ff8874ef4df'
+          git diff --cached --check -- . ':(exclude)docs/releases/1.3.0.md'
+          git -c core.whitespace=-blank-at-eol diff --cached --check -- docs/releases/1.3.0.md
           node scripts/release/verifyReleaseMetadata.js
           git commit -m 'merge: integrate published Core v1.3.0 into FichePilot'
+          test "$(git rev-parse HEAD^1)" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD^2)" = "$CORE"
+          git merge-base --is-ancestor "$CORE" HEAD
           test -z "$(git status --porcelain)"
           git push origin "HEAD:refs/heads/$BRANCH"
           git log -1 --format='%H %P'
