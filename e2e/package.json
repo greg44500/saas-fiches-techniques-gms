@@ -9,9 +9,9 @@
   "scripts": {
     "test:private-beta": "node ../scripts/e2e/runPrivateBetaE2e.js",
     "test:prepare": "node ../scripts/e2e/prepareE2eEnvironment.js",
-    "test": "npm run test:prepare && playwright test",
-    "test:headed": "npm run test:prepare && playwright test --headed",
-    "test:ui": "npm run test:prepare && playwright test --ui",
+    "test": "npm run test:prepare && playwright test --config=playwright.fichepilot.config.js",
+    "test:headed": "npm run test:prepare && playwright test --config=playwright.fichepilot.config.js --headed",
+    "test:ui": "npm run test:prepare && playwright test --config=playwright.fichepilot.config.js --ui",
     "install:browsers": "playwright install chromium"
   },
   "devDependencies": {

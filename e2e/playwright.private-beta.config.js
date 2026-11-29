@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-import ordinaryConfig from './playwright.config.js';
+import ordinaryConfig from './playwright.fichepilot.config.js';
 import { getPrivateBetaEnvironment } from './support/private-beta-environment.js';
 
 const environment = getPrivateBetaEnvironment();
@@ -9,6 +9,7 @@ const environment = getPrivateBetaEnvironment();
 export default defineConfig({
   ...ordinaryConfig,
   testDir: './private-tests',
+  outputDir: './test-results/private-beta',
   webServer: ordinaryConfig.webServer.map((server) =>
     server.name === 'backend' ? { ...server, env: environment } : server),
 });

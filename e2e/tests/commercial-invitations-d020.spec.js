@@ -2,6 +2,11 @@ import { expect, test } from '@playwright/test';
 
 import { loginWithIdentity } from '../support/auth.js';
 import {
+  acceptCommercialInvitationThroughUi, loginCommercialRecipient,
+  observeCommercialOnboarding, openCommercialInvitation,
+  reportCommercialOnboarding, switchCommercialAccount,
+} from '../support/commercial-onboarding.js';
+import {
   provisionExistingRecipientCommercialInvitation,
 } from '../support/commercial-invitation-fixtures.js';
 import {
@@ -21,16 +26,18 @@ import {
 
 const bearer = (token) => ({ Authorization: 'Bearer ' + token });
 
+test.beforeEach(({ page }) => observeCommercialOnboarding(page));
+test.afterEach(({ page }, testInfo) => reportCommercialOnboarding(page, testInfo));
+
 test('D-020 : mauvais bénéficiaire refusé, offre privée acceptée une fois via UI', async ({ page }) => {
   test.slow();
   const context = await provisionExistingRecipientCommercialInvitation();
-  const invitationUrl = '/commercial-invitations/accept#token=' + context.token;
 
   // Une session Auth légitime mais appartenant à un tiers ne vaut pas
   // autorisation d'accepter l'invitation commerciale.
   const outsider = await provisionDossierOwnerWorkspace();
   const outsiderToken = await loginWithIdentity(page, outsider.identity);
-  await page.goto(invitationUrl);
+  await openCommercialInvitation(page, context.token);
 
   await expect(page.getByRole('button', { name: 'Utiliser un autre compte' }))
     .toBeVisible();
@@ -57,31 +64,10 @@ test('D-020 : mauvais bénéficiaire refusé, offre privée acceptée une fois v
   // Suivre le vrai changement de compte : un login API direct modifierait
   // seulement le cookie et laisserait Redux authentifié comme le tiers.
   // Le flux UI conserve le token uniquement dans le vault JavaScript.
-  await page.getByRole('button', { name: 'Utiliser un autre compte' }).click();
-  await expect(page).toHaveURL(/\/login$/);
-  await page.getByLabel('Email').fill(context.identity.email);
-  await page.getByLabel('Mot de passe', { exact: true }).fill(context.identity.password);
-
-  const loginResponsePromise = page.waitForResponse((response) => (
-    response.request().method() === 'POST'
-    && new URL(response.url()).pathname === '/api/auth/login'
-  ));
-  await page.getByRole('button', { name: 'Se connecter' }).click();
-  const loginResponse = await loginResponsePromise;
-  expect(loginResponse.status()).toBe(200);
-  const recipientToken = (await loginResponse.json()).data.accessToken;
-  expect(typeof recipientToken).toBe('string');
-
-  await expect(page).toHaveURL(/\/commercial-invitations\/accept$/);
-  await expect(page.getByRole('heading', {
-    name: 'Votre accès privé est prêt à être activé',
-  })).toBeVisible();
+  await switchCommercialAccount(page);
+  const recipientToken = await loginCommercialRecipient(page, context.identity);
   await expect(page.getByText(context.workspaceName)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Accepter et créer mon espace' }))
-    .toBeVisible();
-
-  await page.getByRole('button', { name: 'Accepter et créer mon espace' }).click();
-  await expect(page).toHaveURL(/\/workspaces\/[0-9a-f]{24}\/dashboard$/);
+  await acceptCommercialInvitationThroughUi(page);
 
   const persisted = await withE2eDatabase(async () => {
     const invitation = await CommercialInvitation.findById(context.invitationId);

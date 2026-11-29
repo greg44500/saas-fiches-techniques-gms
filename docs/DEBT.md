@@ -1,3 +1,9 @@
+## PRE-BETA-003 — D-020 intermittent, preuve CI du 2026-11-28
+
+Core Gate 46173816100, 39/40 E2E : retour après changement de compte sans titre de l'offre ; aucune trace disponible dans les artifacts. Aucun défaut Core applicatif confirmé. Qualification produit sur bundle compilé, synchronisation HTTP explicite et journal expurgé préparés le 2026-11-29. Ne pas augmenter les retries, neutraliser les assertions ni persister le token pour contourner l'échec. Si récurrence : diagnostiquer les statuts et transitions et classifier Core/métier avant correction. Garder la PR #59 ouverte jusqu'aux deux campagnes vertes sur le SHA exact.
+
+---
+
 ## PRE-BETA-003 — constats CI après upgrade Core 1.3.0 (2026-11-28)
 
 PR #59, job 141063016318 vert : 16 warnings React Hooks, erreurs RTK Query en environnement de test sur URLs relatives (préférences et abonnement), avertissement de taille des chunks Vite, dépréciation Mongoose `new` au profit de `returnDocument: 'after'`, dépréciations Node/actions v4. À qualifier et corriger par périmètre Core/métier démontré, sans affaiblir les tests ni ouvrir une nouvelle release par anticipation. Audit npm des trois lockfiles zéro signalement au job 141063016007 ; pas de garantie universelle de sécurité. Recette D-020 fermée préparée, recette SMTP Brevo v10, Linux et Atlas réel toujours à obtenir. Les tests hors réseau du bootstrap ne remplacent pas une inspection exhaustive des index et un essai réel autorisé.

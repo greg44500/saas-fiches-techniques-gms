@@ -112,6 +112,7 @@ jobs:
           # A disposable container would discard the diagnostic evidence on early exit.
 
       - name: Start MongoDB replica set
+        id: mongo
         run: |
           set -euo pipefail
 
@@ -181,6 +182,7 @@ jobs:
         run: npm run release:check
 
       - name: Qualify FichePilot private beta (D-020)
+        if: ${{ !cancelled() && steps.mongo.outcome == 'success' }}
         run: npm --prefix e2e run test:private-beta
 
       - name: MongoDB diagnostics on failure

@@ -12,6 +12,11 @@ import { WorkspaceMember } from '../../backend/modules/workspaceMember/workspace
 import { Workspace } from '../../backend/modules/workspace/workspace.model.js';
 import { provisionCommercialInvitation } from '../support/commercial-invitation-fixtures.js';
 import { E2E_PASSWORD, loginWithIdentity } from '../support/auth.js';
+import {
+  acceptCommercialInvitationThroughUi, loginCommercialRecipient,
+  observeCommercialOnboarding, openCommercialInvitation,
+  reportCommercialOnboarding, waitForCommercialResponse,
+} from '../support/commercial-onboarding.js';
 import { provisionDossierOwnerWorkspace, withE2eDatabase } from '../support/dossier-fixtures.js';
 
 const bearer = (token) => ({ Authorization: 'Bearer ' + token });
@@ -21,12 +26,14 @@ const newIdentity = () => ({
   email: 'closed.' + randomUUID() + '@example.test', password: E2E_PASSWORD,
 });
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ page, request }) => {
+  observeCommercialOnboarding(page);
   const response = await request.get('/api/auth/registration-policy');
   expect(response.status()).toBe(200);
   expect(response.headers()['cache-control']).toBe('no-store');
   expect((await response.json()).data.publicRegistrationEnabled).toBe(false);
 });
+test.afterEach(({ page }, testInfo) => reportCommercialOnboarding(page, testInfo));
 
 test('bêta fermée : inscription directe et secrets commerciaux invalides refusés sans création', async ({ page }) => {
   const uninvited = newIdentity();
@@ -76,9 +83,7 @@ test('bêta fermée : nouveau bénéficiaire, acceptation UI, offre effective et
   test.slow();
   const context = await provisionCommercialInvitation();
   const { identity, token } = context;
-  await page.goto('/commercial-invitations/accept#token=' + token);
-  await expect(page.getByRole('heading', { name: 'Votre accès privé est prêt à être activé' })).toBeVisible();
-  await expect(page).not.toHaveURL(/#token=/);
+  await openCommercialInvitation(page, token);
   await page.getByRole('link', { name: 'Créer mon compte' }).click();
 
   await page.getByLabel('Prénom').fill(identity.firstName);
@@ -87,11 +92,11 @@ test('bêta fermée : nouveau bénéficiaire, acceptation UI, offre effective et
   await page.getByLabel('Mot de passe', { exact: true }).fill(identity.password);
   await page.getByLabel('Confirmer le mot de passe').fill(identity.password);
   await page.getByRole('checkbox', { name: /J’accepte les/i }).click();
-  const registered = page.waitForResponse((response) =>
-    response.request().method() === 'POST'
-    && new URL(response.url()).pathname === '/api/commercial-invitations/register');
-  await page.getByRole('button', { name: 'Créer mon compte' }).click();
-  expect((await registered).status()).toBe(201);
+  const [registered] = await Promise.all([
+    waitForCommercialResponse(page, '/api/commercial-invitations/register'),
+    page.getByRole('button', { name: 'Créer mon compte' }).click(),
+  ]);
+  expect(registered.status()).toBe(201);
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('status')).toContainText('Compte créé.');
 
@@ -111,19 +116,8 @@ test('bêta fermée : nouveau bénéficiaire, acceptation UI, offre effective et
     return user._id.toString();
   });
 
-  await page.getByLabel('Email').fill(identity.email);
-  await page.getByLabel('Mot de passe', { exact: true }).fill(identity.password);
-  const login = page.waitForResponse((response) =>
-    response.request().method() === 'POST'
-    && new URL(response.url()).pathname === '/api/auth/login');
-  await page.getByRole('button', { name: 'Se connecter' }).click();
-  const loginResponse = await login;
-  expect(loginResponse.status()).toBe(200);
-  const accessToken = (await loginResponse.json()).data.accessToken;
-  await expect(page).toHaveURL(/\/commercial-invitations\/accept$/);
-  await expect(page.getByRole('button', { name: 'Accepter et créer mon espace' })).toBeVisible();
-  await page.getByRole('button', { name: 'Accepter et créer mon espace' }).click();
-  await expect(page).toHaveURL(/\/workspaces\/[0-9a-f]{24}\/dashboard$/);
+  const accessToken = await loginCommercialRecipient(page, identity);
+  await acceptCommercialInvitationThroughUi(page);
 
   const workspaceId = await withE2eDatabase(async () => {
     const invitation = await CommercialInvitation.findById(context.invitationId);

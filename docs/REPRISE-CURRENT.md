@@ -1,3 +1,11 @@
+## PRE-BETA-003 — stabilisation de la qualification D-020 (2026-11-29)
+
+Run 46173816100 / job 141067917648 sur 7e46ab4 : 2352/2352 backend, 1540/1540 frontend, lint/build OK, 39/40 E2E ordinaires. D-020 existant échoue ligne 78 après login HTTP 200, titre de l’offre absent après retour à la route. Campagne privée non exécutée (étape suivante sautée). Audits et Deployment Gate 46173816067 réussis. Aucun artifact de trace disponible. Cause racine applicative non établie : le serveur Vite dev et la concurrence entre navigation/authentification sont des pistes, pas des faits prouvés. AuthGuard/Login/Accept sont identiques au Core 1.3.0 ; aucun patch générique produit.
+
+Lot de qualification produit : profil Playwright FichePilot étendant le profil Core intact, sert le bundle Vite compilé via preview sans HMR ; les deux modes gardent leurs bases, protections et assertions. Helper commun D-020 synchronise chaque transition avec les réponses HTTP réelles (sans attente arbitraire/retry), vérifie le contexte invitation et les droits du bénéficiaire, conserve les contrôles persistés, et produit un diagnostic borné de routes/statuts sans secrets si échec. La campagne privée s'exécute indépendamment du résultat de la gate canonique si MongoDB est prêt ; aucun échec ignoré. Résultats de ce nouveau lot non encore connus ; si la concurrence de navigation Core est confirmée sur bundle compilé, traiter comme défaut générique selon gouvernance Core. Provenance et verrou Atlas inchangés ; aucune opération externe.
+
+---
+
 ## PRE-BETA-003 — première qualification Core v1.3.0 dans FichePilot (2026-11-28)
 
 PR #59, HEAD 9e444b0d9a3486530781310d641f7851314f3185 : Core Gate 46172241236 (job 141063016318) réussie : 450 fichiers backend / 2352 tests, 362 fichiers frontend / 1540 tests, 40 E2E ; lint/build/release:verify OK, 36 runners. Audit job 141063016007 : zéro vulnérabilité signalée dans chacun des trois lockfiles. Deployment Gate 46172241302 (job 141063016109) : 60/60 tests, scripts Linux syntaxiquement valides et build réussi. Aucun essai Atlas, Brevo réel v10 ou hôte Linux. Nouvelle campagne D-020 fermée préparée, non encore validée, sur base dédiée private_e2e_test, configuration Playwright distincte ; les E2E ordinaires restent ouverts. Provenance core-origin.json et verrou Atlas inchangés jusqu'à qualification définitive.
