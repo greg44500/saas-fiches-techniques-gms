@@ -1,3 +1,9 @@
+## PRE-BETA-003 — anomalie de retour D-020 (2026-12-02)
+
+Le propriétaire rapporte 1/2 E2E privés sur b6c3477 : login 200, retour /onboarding/workspace au lieu de l'offre, pas de réponse recipient, timeout 90 s. Deux autorités de navigation identifiées dans le code hérité ; correctif ciblé du retour commercial dans FichePilot, selon décision de gel Core. Tests RTL et E2E à exécuter sur le nouveau HEAD ; cause de l'intermittence et efficacité du correctif à confirmer par la qualification. Ne pas modifier le dépôt Core, les contrôles d'accès, ni les autres invitations. Cinq timeouts Vitest métier restent ouverts.
+
+---
+
 ## PRE-BETA-003 — qualification locale frontend (2026-12-02)
 
 Cinq timeouts Vitest de 5000 ms signalés par le propriétaire sur release:check (1535/1540) : M-006 page intégration et éditeur (3), M-003 formulaire Article et import catalogue (2). Cause non démontrée ; suspicion de contention locale, puisque CI 46246184541 a réussi 1540/1540 sur code frontend identique. Diagnostiquer avec fichiers ciblés et concurrence réduite, puis suite complète. Ne pas augmenter arbitrairement testTimeout ni affaiblir les contrôles. D-020 privé : locator et fixture commerciale corrigés et 2/2 local communiqués ; preuve distante encore attendue sur nouveau HEAD. Garder la PR #59 ouverte jusqu'à qualification complète.

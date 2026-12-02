@@ -113,16 +113,26 @@ function clearCommercialInvitationTokenFragment() {
   );
 }
 
+const COMMERCIAL_INVITATION_ACCEPT_PATH = '/commercial-invitations/accept';
+
+// Intention de navigation uniquement : la page et le backend vérifient
+// toujours le secret et le bénéficiaire avant toute acceptation.
+function isCommercialInvitationAuthDestination(location) {
+  return location.state?.from?.pathname === COMMERCIAL_INVITATION_ACCEPT_PATH;
+}
+
 function buildCommercialInvitationAuthState() {
   return {
     from: {
-      pathname: '/commercial-invitations/accept',
+      pathname: COMMERCIAL_INVITATION_ACCEPT_PATH,
     },
   };
 }
 
 export {
+  COMMERCIAL_INVITATION_ACCEPT_PATH,
   buildCommercialInvitationAuthState,
+  isCommercialInvitationAuthDestination,
   clearCommercialInvitationTokenFragment,
   clearCommercialInvitationTokenInMemory,
   getCommercialInvitationBillingOptions,

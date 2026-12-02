@@ -12,6 +12,7 @@ import { loginSchema } from '@/features/auth/validation/auth-schemas';
 import { CommercialInvitationProgress } from '@/features/commercial-invitation/components/commercial-invitation-progress';
 import {
   getCommercialInvitationTokenFromLocation,
+  isCommercialInvitationAuthDestination,
 } from '@/features/commercial-invitation/lib/commercial-invitation';
 import { useLazyGetCurrentPlatformContextQuery } from '@/features/platform/api/platform-current-context-api';
 
@@ -82,6 +83,10 @@ function LoginPage() {
       });
       return;
     }
+
+    // Pour D-020 uniquement, GuestGuard possède la navigation après login.
+    // Éviter qu'une deuxième navigation concurrence le retour vers l'offre.
+    if (isCommercialInvitationAuthDestination(location)) return;
 
     let platformAccess = null;
 

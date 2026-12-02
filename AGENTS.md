@@ -76,36 +76,13 @@ Ne pas créer une fonctionnalité uniquement pour compléter une checklist ou un
 
 ---
 
-## 4. Frontière Core / métier
+## 4. Frontière Core / métier — gel du dépôt Core (décision du propriétaire, 2026-12-02)
 
-Avant toute évolution, classer le besoin :
+Le dépôt `greg44500/saas-core-api` est une référence en lecture seule. Ne jamais y créer de branche, commit, PR, tag ou release, ni modifier ses paramètres. FichePilot est l'unique dépôt de développement. Cette décision remplace la remontée obligatoire des correctifs génériques vers le Core.
 
-```text
-générique et réutilisable par plusieurs SaaS
-→ candidat Core
+Distinguer code hérité générique et métier pour préserver l'architecture. Les correctifs du code hérité sont autorisés dans FichePilot lorsque nécessaires : périmètre minimal, contrats et protections conservés, tests de non-régression, divergence documentée. Ne pas engager de refonte sans cadrage explicite. Utiliser les points d'extension existants lorsqu'ils conviennent.
 
-spécifique à saas-fiches-techniques-gms
-→ module métier produit
-```
-
-Ne jamais corriger silencieusement un besoin générique directement dans le produit.
-
-Si une évolution générique est nécessaire :
-
-1. la traiter dans `saas-core-api` ;
-2. la tester ;
-3. la versionner ;
-4. publier une nouvelle version Core ;
-5. l'intégrer ensuite dans le produit via une branche `core-update/vX.Y.Z`.
-
-Utiliser les points d'extension du Core avant de modifier ses fondations.
-
-Les références principales sont notamment :
-
-```text
-docs/derived-saas/DERIVED-SAAS.md
-docs/derived-saas/EXTENSION-POINTS.md
-```
+Conserver l'historique Git et la provenance exacte du Core réellement intégré. Les documents Core restent des références historiques ; la présente décision gouverne les interventions futures.
 
 ---
 
@@ -419,6 +396,8 @@ En cas d'échec, distinguer défaut applicatif, contrat/fixture de test, environ
 
 ## 15. Upgrades Core
 
+Le gel du 2026-12-02 interdit toute évolution du dépôt Core. Terminer l'intégration déjà engagée de v1.3.0 dans FichePilot ; les procédures ci-dessous sont conservées comme référence historique, sans autorisation de nouvel upgrade ou de release Core.
+
 Les remotes de référence sont :
 
 ```text
@@ -566,7 +545,7 @@ Produit
 Production
 ```
 
-Une dette générique Core ne doit pas être implémentée directement dans le produit.
+Depuis le gel du Core du 2026-12-02, une dette touchant le code hérité est traitée uniquement dans FichePilot, dans un périmètre minimal documenté et testé.
 
 Une dette différée ne doit pas être implémentée sans activation réelle de sa condition ou décision explicite de replanification.
 

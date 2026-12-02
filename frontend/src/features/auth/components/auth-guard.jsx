@@ -8,6 +8,10 @@ import {
   getAuthenticatedHome,
   isWorkspaceClientPath,
 } from '@/features/auth/lib/authenticated-destination';
+import {
+  COMMERCIAL_INVITATION_ACCEPT_PATH,
+  isCommercialInvitationAuthDestination,
+} from '@/features/commercial-invitation/lib/commercial-invitation';
 import { useGetCurrentPlatformContextQuery } from '@/features/platform/api/platform-current-context-api';
 
 function AuthGuard() {
@@ -66,13 +70,15 @@ function AuthGuard() {
 
 function GuestGuard() {
   const authStatus = useSelector((state) => state.auth.authStatus);
+  const location = useLocation();
+  const isCommercialReturn = isCommercialInvitationAuthDestination(location);
   const {
     data: platformAccess,
     error: platformAccessError,
     isLoading: isPlatformAccessLoading,
     isFetching: isPlatformAccessFetching,
   } = useGetCurrentPlatformContextQuery(undefined, {
-    skip: authStatus !== 'authenticated',
+    skip: authStatus !== 'authenticated' || isCommercialReturn,
   });
 
   if (authStatus === 'checking') {
@@ -80,6 +86,12 @@ function GuestGuard() {
   }
 
   if (authStatus === 'authenticated') {
+    // D-020 : le retour explicite vers l'offre ne dépend pas du contexte
+    // Platform. Aucun droit n'est accordé par cette redirection.
+    if (isCommercialReturn) {
+      return <Navigate to={COMMERCIAL_INVITATION_ACCEPT_PATH} replace />;
+    }
+
     if (
       isPlatformAccessLoading
       || (isPlatformAccessFetching && platformAccess === undefined)

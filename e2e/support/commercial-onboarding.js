@@ -93,11 +93,22 @@ async function loginCommercialRecipient(page, identity) {
   await page.getByLabel('Email').fill(identity.email);
   await page.getByLabel('Mot de passe', { exact: true }).fill(identity.password);
 
+  const loginResponse = waitForCommercialResponse(page, '/api/auth/login');
   const [login, preview, recipient] = await Promise.all([
-    waitForCommercialResponse(page, '/api/auth/login'),
+    loginResponse,
     waitForCommercialResponse(page, api + 'preview'),
     waitForCommercialResponse(page, api + 'recipient'),
     page.getByRole('button', { name: 'Se connecter' }).click(),
+    // Ne pas attendre le timeout global si le retour UI n'aboutit pas.
+    // Les réponses preview/recipient restent obligatoires et sont écoutées
+    // avant le clic ; aucune navigation forcée ni récupération du token.
+    loginResponse.then(async (response) => {
+      expect(response.status(), 'Connexion du bénéficiaire').toBe(200);
+      await expect(page).toHaveURL(/\/commercial-invitations\/accept$/);
+      await expect(page.getByRole('button', {
+        name: 'Accepter et créer mon espace',
+      })).toBeVisible();
+    }),
   ]);
   expect(login.status(), 'Connexion du bénéficiaire').toBe(200);
   expect(preview.status(), 'Relecture de l’offre après connexion').toBe(200);

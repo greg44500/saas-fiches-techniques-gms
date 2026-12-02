@@ -1,3 +1,13 @@
+## PRE-BETA-003 — retour D-020 et gel du Core (2026-12-02)
+
+Décision explicite du propriétaire : saas-core-api en lecture seule, toutes les corrections dans FichePilot, aucun nouveau tag/release Core. AGENTS.md actualisé. PR #59 conservée, aucun changement des métadonnées de release ni de provenance avant qualification.
+
+Après synchronisation du commit b6c3477814357feff04bec8e0b2dc5ec6971f1c7, le propriétaire rapporte E2E privés 1/2 : inscription 201, login 200, preview 200, route finale /onboarding/workspace, aucune réponse recipient observée, timeout 90 s. Deux précédentes campagnes privées locales étaient vertes. Les blobs AuthGuard et LoginPage sont identiques au Core v1.3.0 ; GuestGuard identique à v1.2.1. Incohérence de code : GuestGuard ignore l'intention commerciale explicite tandis que LoginPage navigue après récupération du contexte Platform. Le correctif cible uniquement ce retour D-020 : GuestGuard redirige l'utilisateur authentifié vers la route commerciale explicite, sans attendre Platform ; LoginPage lui délègue cette navigation. Aucun changement de destination pour les autres parcours, aucune autorisation dérivée du state, aucune persistance du secret, aucun changement backend. Tests RTL avec contexte Platform absent/actif/en cours/erreur, et login réel simulé dans le guard après inscription ou compte existant. E2E conserve toutes les assertions HTTP, UI et DB ; contrôle du retour UI en parallèle des réponses attendues pour diagnostiquer plus tôt l'échec. Pas de retry ni de timeout augmenté.
+
+Qualification du nouveau commit à effectuer localement : tests Auth ciblés, campagne privée, D-020 existant et suite E2E ordinaire, puis release:check. Cinq timeouts Vitest métier antérieurs restent à diagnostiquer séparément. Aucune offre Bêta testeur réelle créée, aucune opération Atlas, aucun merge.
+
+---
+
 ## PRE-BETA-003 — reprise de la qualification locale (2026-12-02)
 
 PR #59, base deploy/pre-beta-003-ovh-ready, HEAD précédent 757d96b474bb9cba3ef3a72d0d9ab957d435e148 : Core Gate 46246184541, job 141293745363, étape canonique réussie (2352 backend, 1540 frontend, 40 E2E ordinaires), étape privée 1/2 en échec sur getByRole('status') ambigu après inscription HTTP 201. Audits 141293745735 : zéro vulnérabilité signalée sur les trois lockfiles. Deployment Gate 46246184576 réussie.
