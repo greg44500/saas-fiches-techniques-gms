@@ -1,3 +1,9 @@
+## PRE-BETA-003 — qualification locale frontend (2026-12-02)
+
+Cinq timeouts Vitest de 5000 ms signalés par le propriétaire sur release:check (1535/1540) : M-006 page intégration et éditeur (3), M-003 formulaire Article et import catalogue (2). Cause non démontrée ; suspicion de contention locale, puisque CI 46246184541 a réussi 1540/1540 sur code frontend identique. Diagnostiquer avec fichiers ciblés et concurrence réduite, puis suite complète. Ne pas augmenter arbitrairement testTimeout ni affaiblir les contrôles. D-020 privé : locator et fixture commerciale corrigés et 2/2 local communiqués ; preuve distante encore attendue sur nouveau HEAD. Garder la PR #59 ouverte jusqu'à qualification complète.
+
+---
+
 ## PRE-BETA-003 — D-020 intermittent, preuve CI du 2026-11-28
 
 Core Gate 46173816100, 39/40 E2E : retour après changement de compte sans titre de l'offre ; aucune trace disponible dans les artifacts. Aucun défaut Core applicatif confirmé. Qualification produit sur bundle compilé, synchronisation HTTP explicite et journal expurgé préparés le 2026-11-29. Ne pas augmenter les retries, neutraliser les assertions ni persister le token pour contourner l'échec. Si récurrence : diagnostiquer les statuts et transitions et classifier Core/métier avant correction. Garder la PR #59 ouverte jusqu'aux deux campagnes vertes sur le SHA exact.

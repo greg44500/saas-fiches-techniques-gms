@@ -4,7 +4,7 @@ import { registerUser } from '../../backend/modules/auth/services/registerUser.s
 import {
   createCommercialInvitation,
 } from '../../backend/modules/commercialInvitation/commercialInvitation.service.js';
-import { Plan } from '../../backend/modules/plan/plan.model.js';
+import { createPlan } from '../../backend/modules/plan/plan.service.js';
 import { User } from '../../backend/modules/users/user.model.js';
 import { withE2eDatabase } from './dossier-fixtures.js';
 import { E2E_PASSWORD } from './auth.js';
@@ -37,21 +37,31 @@ async function provisionCommercialInvitation({ existingRecipient = false, now = 
       throw new Error('Fondateur E2E absent : exécuter test:prepare');
     }
 
-    const plan = await Plan.create({
-      name: 'Accès privé E2E ' + suffix,
-      description: 'Plan synthétique réservé aux tests commerciaux.',
-      status: 'active',
-      isPublic: false,
-      systemRole: null,
-      trialEnabled: false,
-      trialDurationDays: null,
-      currency: 'EUR',
-      priceMonthlyExclTaxMinor: 0,
-      priceYearlyExclTaxMinor: 0,
-      features: ['team_management', 'supplier_catalog_import'],
-      limits: { members: 3 },
-      createdBy: founder._id,
-      updatedBy: founder._id,
+    const plan = await createPlan({
+      planData: {
+        name: 'Accès privé E2E ' + suffix,
+        description: 'Plan synthétique réservé aux tests commerciaux.',
+        status: 'active',
+        isPublic: false,
+        systemRole: null,
+        trialEnabled: false,
+        trialDurationDays: null,
+        currency: 'EUR',
+        priceMonthlyExclTaxMinor: 0,
+        priceYearlyExclTaxMinor: 0,
+        features: [
+          'team_management',
+          'supplier_catalog_import',
+        ],
+        limits: {
+          members: 3,
+          storage_bytes: 100 * 1024 * 1024,
+          file_uploads_monthly: 10,
+          technical_sheets: 10,
+          technical_sheet_exports_monthly: 10,
+        },
+      },
+      actorId: founder._id,
     });
 
     const workspaceName = 'Workspace privé D-020 ' + suffix;

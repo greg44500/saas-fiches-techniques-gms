@@ -1,3 +1,13 @@
+## PRE-BETA-003 — reprise de la qualification locale (2026-12-02)
+
+PR #59, base deploy/pre-beta-003-ovh-ready, HEAD précédent 757d96b474bb9cba3ef3a72d0d9ab957d435e148 : Core Gate 46246184541, job 141293745363, étape canonique réussie (2352 backend, 1540 frontend, 40 E2E ordinaires), étape privée 1/2 en échec sur getByRole('status') ambigu après inscription HTTP 201. Audits 141293745735 : zéro vulnérabilité signalée sur les trois lockfiles. Deployment Gate 46246184576 réussie.
+
+Le propriétaire a communiqué deux campagnes locales privées successives : après correction du locator, 2/2 mais erreur interne backend ; après utilisation du service createPlan et des cinq limites synthétiques explicites et assertion de capacité technique HTTP 200, 2/2 en 21,1 s sans UNHANDLED_ERROR dans le journal transmis. Le diff local transmis ne concerne que les deux fichiers E2E, 60 insertions/17 suppressions, diff --check sans sortie. Reproduction exacte du diff sur GitHub ; vérifier les blobs. Aucune valeur commerciale réelle décidée, aucun changement de sécurité ou de code applicatif.
+
+Qualification locale release:check communiquée : Vitest frontend 1535/1540, 358/362 fichiers ; cinq timeouts de 5000 ms dans quatre fichiers M-003/M-006 (process-sheet-workspace-page.integration, process-sheet-draft-editor, supplier-article-form-dialog, supplier-catalog-import-dialog). Aucune assertion métier échouée dans les extraits. Les quatre fichiers sont inchangés par D-020, et la précédente CI les avait réussis. Hypothèse de contention locale à vérifier par exécution ciblée avec un worker, délai et assertions inchangés, avant modification des tests. La release:check locale n'est pas validée et les étapes ultérieures ne sont pas prouvées. Le propriétaire sauvegarde ses deux modifications locales avant fast-forward ; plus aucune édition de sources locale demandée, agent seul sur branche distante. Règle formalisée dans AGENTS.md. PR existante conservée ; provenance et verrou Atlas inchangés. Aucun merge, déploiement, SMTP réel ni opération Atlas.
+
+---
+
 ## PRE-BETA-003 — stabilisation de la qualification D-020 (2026-11-29)
 
 Run 46173816100 / job 141067917648 sur 7e46ab4 : 2352/2352 backend, 1540/1540 frontend, lint/build OK, 39/40 E2E ordinaires. D-020 existant échoue ligne 78 après login HTTP 200, titre de l’offre absent après retour à la route. Campagne privée non exécutée (étape suivante sautée). Audits et Deployment Gate 46173816067 réussis. Aucun artifact de trace disponible. Cause racine applicative non établie : le serveur Vite dev et la concurrence entre navigation/authentification sont des pistes, pas des faits prouvés. AuthGuard/Login/Accept sont identiques au Core 1.3.0 ; aucun patch générique produit.

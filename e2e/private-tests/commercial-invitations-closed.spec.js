@@ -98,8 +98,17 @@ test('bêta fermée : nouveau bénéficiaire, acceptation UI, offre effective et
   ]);
   expect(registered.status()).toBe(201);
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('status')).toContainText('Compte créé.');
+  await expect(
+    page.getByRole('status').filter({
+      hasText: 'Compte créé. Vous pouvez maintenant vous connecter.',
+    }),
+  ).toBeVisible();
 
+  await expect(
+    page.getByRole('status').filter({
+      hasText: 'Étape 2 sur 3 — Connexion',
+    }),
+  ).toBeVisible();
   const userId = await withE2eDatabase(async () => {
     const user = await User.findOne({ emailCanonical: identity.email });
     expect(user).not.toBeNull();
@@ -146,6 +155,30 @@ test('bêta fermée : nouveau bénéficiaire, acceptation UI, offre effective et
   expect(entitlement.plan.id).toBe(context.planId);
   expect(entitlement.features).toEqual(expect.arrayContaining(['team_management', 'supplier_catalog_import']));
   expect(entitlement.limits.members).toBe(3);
+  expect(entitlement.limits).toMatchObject({
+    members: 3,
+    storage_bytes: 100 * 1024 * 1024,
+    file_uploads_monthly: 10,
+    technical_sheets: 10,
+    technical_sheet_exports_monthly: 10,
+  });
+
+  const capacityResponse = await page.request.get(
+    '/api/workspaces/' + workspaceId + '/technical-sheets/capacity',
+    { headers },
+  );
+
+  expect(capacityResponse.status()).toBe(200);
+
+  const capacity = (await capacityResponse.json()).data.capacity;
+
+  expect(capacity).toMatchObject({
+    metricKey: 'technical_sheets',
+    current: 0,
+    limit: 10,
+    unlimited: false,
+    remaining: 10,
+  });
 
   const phaseUrl = '/api/workspaces/' + workspaceId + '/process-phase-titles';
   const phases = await page.request.get(phaseUrl, { headers });
