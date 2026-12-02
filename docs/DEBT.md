@@ -1,3 +1,9 @@
+## PRE-BETA-003 — E2E M-003 et archivage (2026-12-02)
+
+37/40 E2E ordinaires locaux communiqués ; D-020 changement de compte réussi. Deux expirations du budget global M-003 (30 s), une redirection d'archivage incorrecte. Les traces ne sont pas disponibles ; délai réel de chaque scan et cause exacte du retour ne sont pas établis. Lot produit : budgets ciblés selon contrat ClamAV (30 s/fichier), synchronisation HTTP/étapes UI pour quatre imports réels, protection de l'entrée Workspace contre le cache transitoire, tests RTL et E2E vérifiant archivage et interdiction d'accès. Aucun contournement antivirus, aucun retry, aucun changement de permission. Tests sur nouveau HEAD à obtenir avant clôture. Les cinq timeouts Vitest restent ouverts.
+
+---
+
 ## PRE-BETA-003 — anomalie de retour D-020 (2026-12-02)
 
 Le propriétaire rapporte 1/2 E2E privés sur b6c3477 : login 200, retour /onboarding/workspace au lieu de l'offre, pas de réponse recipient, timeout 90 s. Deux autorités de navigation identifiées dans le code hérité ; correctif ciblé du retour commercial dans FichePilot, selon décision de gel Core. Tests RTL et E2E à exécuter sur le nouveau HEAD ; cause de l'intermittence et efficacité du correctif à confirmer par la qualification. Ne pas modifier le dépôt Core, les contrôles d'accès, ni les autres invitations. Cinq timeouts Vitest métier restent ouverts.

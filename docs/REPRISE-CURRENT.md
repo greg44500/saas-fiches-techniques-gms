@@ -1,3 +1,13 @@
+## PRE-BETA-003 — lot consolidé E2E M-003 et archivage (2026-12-02)
+
+Journal local communiqué : 37/40 E2E ordinaires, D-020 changement de compte réussi. Trois échecs : M-003 réimport catalogue (seconde inspection, timeout global 30 s), M-003 association après import (dernière modale, timeout global 30 s), archivage (dashboard au lieu d'onboarding). Les specs et principaux composants concernés sont identiques à la base deploy a6f6fd1 ; pas de preuve de régression directement due au dernier changement D-020. Pas de résultat RTL/Auth ou E2E privé sur b9f435e communiqué dans ce journal.
+
+Deux incohérences statiques traitées : délai global E2E 30 s alors que ClamAV est borné à 30 s par fichier (deux inspections dans le réimport) ; entrée Workspace pouvant naviguer à partir du cache en cours de rafraîchissement. Quatre scénarios M-003 à import réel : test.slow() 90 s uniquement, inspections bornées à 35 s (30 s scanner + 5 s transport), preview/commit bornés à 10 s, contrôle des réponses 201/200 et des étapes UI, sélecteur modal excluant les toasts, fermeture vérifiée. Aucune modification du scanner, de ses délais, des permissions, des assertions métier ou des retries. Archivage : après succès serveur, état de navigation identifié, liste rafraîchie au montage, attente du fetch, exclusion explicite du workspace archivé du cache transitoire ; tests RTL ciblés et E2E vérifiant statut archive 200, liste vide, accès direct 403 et écran refusé. Cause exacte des timeouts et du retour erroné à confirmer en exécution, les traces n'ont pas été transmises. Aucun changement backend ni Core distant.
+
+Qualification à obtenir sur nouveau HEAD : lint, tests Auth/Workspace et quatre fichiers frontend M-003/M-006 antérieurement en timeout, E2E M-003 + archivage ciblés, E2E privés, puis suite canonique et gates. Aucun nouveau merge, release, offre réelle, accès Atlas ou changement de provenance.
+
+---
+
 ## PRE-BETA-003 — retour D-020 et gel du Core (2026-12-02)
 
 Décision explicite du propriétaire : saas-core-api en lecture seule, toutes les corrections dans FichePilot, aucun nouveau tag/release Core. AGENTS.md actualisé. PR #59 conservée, aucun changement des métadonnées de release ni de provenance avant qualification.
