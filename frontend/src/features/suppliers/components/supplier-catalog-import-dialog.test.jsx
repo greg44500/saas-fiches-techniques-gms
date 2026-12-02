@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -177,25 +177,25 @@ describe('SupplierCatalogImportDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'Sysco' }));
 
-    await user.type(
-      screen.getByLabelText('Édition'),
-      'Octobre 2026',
-    );
-    await user.type(
-      screen.getByLabelText('Date d’édition'),
-      '09/10/2026',
-    );
-    await user.tab();
-    await user.type(
-      screen.getByLabelText('Valide à partir du'),
-      '01/10/2026',
-    );
-    await user.tab();
-    await user.type(
-      screen.getByLabelText('Valide jusqu’au'),
-      '31/10/2026',
-    );
-    await user.tab();
+    const edition = screen.getByLabelText('Édition');
+    fireEvent.change(edition, { target: { value: 'Octobre 2026' } });
+    expect(edition).toHaveValue('Octobre 2026');
+
+    // DatePicker valide le texte au blur. Garder le vrai parcours de
+    // focus/tab, mais injecter le texte complet comme une saisie collée.
+    for (const [label, value] of [
+      ['Date d’édition', '09/10/2026'],
+      ['Valide à partir du', '01/10/2026'],
+      ['Valide jusqu’au', '31/10/2026'],
+    ]) {
+      const field = screen.getByLabelText(label);
+      await user.click(field);
+      expect(field).toHaveFocus();
+      fireEvent.change(field, { target: { value } });
+      await user.tab();
+      expect(field).toHaveValue(value);
+      expect(field).not.toHaveAttribute('aria-invalid', 'true');
+    }
 
     expect(screen.getByText('Unité du prix (Kilo, Pièce, etc.)'))
       .toBeInTheDocument();
@@ -214,6 +214,9 @@ describe('SupplierCatalogImportDialog', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('REF-001')).toBeInTheDocument();
     expect(screen.getByText('Carotte')).toBeInTheDocument();
+    expect(mocks.commitWorkspace).not.toHaveBeenCalled();
+    expect(mocks.commitGlobal).not.toHaveBeenCalled();
+    expect(mocks.previewWorkspace).toHaveBeenCalledTimes(1);
 
     expect(mocks.previewWorkspace).toHaveBeenCalledWith(
       expect.objectContaining({

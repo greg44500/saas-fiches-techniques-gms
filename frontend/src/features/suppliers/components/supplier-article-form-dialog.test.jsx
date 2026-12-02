@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -423,22 +423,26 @@ describe('SupplierArticleFormDialog', () => {
     expect(screen.getByRole('combobox', {
       name: 'Unité du conditionnement',
     })).toHaveTextContent('tranche');
-    await user.type(
-      screen.getByLabelText('Référence fournisseur'),
-      'BRU-032',
-    );
-    await user.type(screen.getByLabelText('Contenant principal'), 'Carton');
-    await user.type(screen.getByLabelText('Sous-unités'), '8');
-    await user.type(screen.getByLabelText('Quantité / sous-unité'), '4');
-    await user.type(screen.getByLabelText('Poids net total'), '3200');
-    await user.type(
-      screen.getByLabelText('Libellé fournisseur d’origine'),
-      '1 carton = 8 paquets × 4 tranches de 100 g',
-    );
+    // Vérifier le contrat de conditionnement, pas le coût de chaque frappe.
+    for (const [label, value] of [
+      ['Référence fournisseur', 'BRU-032'],
+      ['Contenant principal', 'Carton'],
+      ['Sous-unités', '8'],
+      ['Quantité / sous-unité', '4'],
+      ['Poids net total', '3200'],
+      ['Libellé fournisseur d’origine', '1 carton = 8 paquets × 4 tranches de 100 g'],
+    ]) {
+      const field = screen.getByLabelText(label);
+      expect(field).toBeEnabled();
+      fireEvent.change(field, { target: { value } });
+      expect(field.value).toBe(value);
+    }
+    expect(mocks.createArticle).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', {
       name: 'Créer l’Article',
     }));
 
+    expect(mocks.createArticle).toHaveBeenCalledTimes(1);
     expect(mocks.createArticle).toHaveBeenCalledWith(
       expect.objectContaining({
         packaging: {

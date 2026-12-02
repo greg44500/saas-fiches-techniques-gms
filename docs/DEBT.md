@@ -1,3 +1,9 @@
+## PRE-BETA-003 — RTL M-003/M-006 (2026-12-02)
+
+Dernier journal local : 1545/1549, quatre timeouts de 5000 ms, aucun échec d'assertion métier fourni. Test Article anciennement en timeout réussi cette fois. Revue des fixtures et des composants : scénario navigation avec titre distinct, révisions mockées GET/PUT cohérentes, préparation des valeurs par événement React change au lieu de frappes répétées dans les quatre fichiers concernés, focus/blur DatePicker et interactions userEvent conservés. Le délai et les règles de sécurité ne changent pas. Cause exacte des timeouts non démontrée ; tests ciblés puis suite complète requis sur nouveau HEAD. Ne pas clôturer la dette avant preuves.
+
+---
+
 ## PRE-BETA-003 — E2E M-003 et archivage (2026-12-02)
 
 37/40 E2E ordinaires locaux communiqués ; D-020 changement de compte réussi. Deux expirations du budget global M-003 (30 s), une redirection d'archivage incorrecte. Les traces ne sont pas disponibles ; délai réel de chaque scan et cause exacte du retour ne sont pas établis. Lot produit : budgets ciblés selon contrat ClamAV (30 s/fichier), synchronisation HTTP/étapes UI pour quatre imports réels, protection de l'entrée Workspace contre le cache transitoire, tests RTL et E2E vérifiant archivage et interdiction d'accès. Aucun contournement antivirus, aucun retry, aucun changement de permission. Tests sur nouveau HEAD à obtenir avant clôture. Les cinq timeouts Vitest restent ouverts.
