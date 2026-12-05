@@ -24,11 +24,11 @@ const run = async () => {
     try {
         await connectDB(env.MONGODB_URI);
         await runExpireTrialsJob();
-    } catch (error) {
+    } catch {
         console.error(
             'Échec du job d’expiration des trials.',
             {
-                message: error.message,
+                code: 'JOB_FAILED',
             },
         );
 

@@ -1,3 +1,9 @@
+## PRE-BETA-003 — qualification upgrade en cours (2026-11-29)
+
+Core v1.3.0 publié, ascendance intégrée dans FichePilot via 9e444b0, PR #59. Première gate complète verte (3932 tests applicatifs) et 60 tests natifs ; campagne suivante sur 7e46ab4 échoue sur un E2E D-020 historique, backend/frontend/audits et Deployment Gate verts, mode privé non exécuté. Lot consolidé de stabilisation : E2E FichePilot sur bundle compilé, preuve HTTP/navigation D-020 sans secret et campagne fermée indépendante. Attendre les résultats réels ; provenance après qualification, puis merge par commit, jamais squash/rebase. Aucun changement Core, Atlas ou main.
+
+---
+
 ## PRE-BETA-003 — contrôleur Atlas candidat (2026-11-28)
 
 Contrôleur distinct et verrouillé avant qualification, runtime commun aux six seeds, verrou atomique par _id déterministe, progression persistée, aucun rejeu ni reset. Tests hors réseau préparés, non exécutés. Voir deployment/native/BOOTSTRAP-DATABASE.md. Preuve locale préservée, Core v1.2.1 intégré inchangé. Prochaines étapes : tests locaux du lot, audit Core et index, qualification et intégration Core, D-020/gate produit avant GO préachat. Aucun accès Atlas, PR, release ou achat.

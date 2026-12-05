@@ -1,6 +1,6 @@
 {
   "name": "saas-core-api",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "description": "API backend modulaire pour une application SaaS",
@@ -30,6 +30,7 @@
     "migration:subscription-term-type": "node backend/migrations/runAddSubscriptionTermTypeMigration.js",
     "migration:subscription-lifecycle-indexes": "node backend/migrations/runAddSubscriptionLifecycleIndexesMigration.js",
     "migration:operational-indexes": "node backend/migrations/runHardenOperationalIndexesMigration.js",
+    "migration:application-global-authorization-indexes": "node backend/migrations/runAddApplicationGlobalAuthorizationIndexesMigration.js",
     "migration:subscription-read-permission": "node backend/migrations/runAddSubscriptionReadPermissionToSystemRolesMigration.js",
     "migration:audit-read-permission": "node backend/migrations/runAddAuditReadPermissionToSystemRolesMigration.js",
     "migration:workspace-member-usage": "node backend/migrations/runBackfillWorkspaceMemberUsageMetricMigration.js",
@@ -51,7 +52,6 @@
     "migration:m001-indexes": "node backend/migrations/runEnsureM001IndexesMigration.js",
     "migration:m002-catalog": "node backend/migrations/runEnsureM002CatalogMigration.js",
     "seed:m002-reference": "node backend/seeds/seedM002Reference.js",
-    "migration:application-global-authorization-indexes": "node backend/migrations/runAddApplicationGlobalAuthorizationIndexesMigration.js",
     "seed:m002-governance": "node backend/seeds/seedM002ProductGovernance.js",
     "dev:reset-m002-catalog": "node backend/operations/development/runResetM002CatalogDevelopment.js",
     "audit:recipe-unit-usage": "node backend/operations/units/runAuditRecipeUnitUsage.js",
@@ -80,7 +80,7 @@
   "license": "UNLICENSED",
   "dependencies": {
     "@e965/xlsx": "0.20.3",
-    "compression": "^1.8.1",
+    "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
@@ -89,11 +89,11 @@
     "file-type": "^22.0.2",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.9.3",
-    "morgan": "^1.11.0",
-    "multer": "^2.2.0",
-    "nodemailer": "^9.0.5",
-    "zod": "^4.4.3"
+    "mongoose": "^9.13.1",
+    "morgan": "^1.12.1",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -102,6 +102,6 @@
     "globals": "^17.12.0",
     "prettier": "^3.9.6",
     "supertest": "^7.2.2",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   }
 }

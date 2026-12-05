@@ -2,6 +2,7 @@ import {
     refreshCookieName,
     refreshCookieOptions,
 } from '../../config/cookie.config.js';
+import { env } from '../../config/env.js';
 import { getPublicPasswordPolicy } from '../../shared/security/passwordPolicy.js';
 
 import { revokeCurrentAuthSession, rotateAuthSession, revokeAllUserAuthSessions, } from '../authSessions/authSession.service.js';
@@ -17,6 +18,15 @@ import { toPublicUser } from './publicUser.dto.js';
 
 import { signAccessToken } from '../../utils/jwt.js';
 
+
+/** Expose uniquement le réglage d'inscription publique, sans configuration sensible. */
+export const registrationPolicy = (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    return res.status(200).json({
+        status: 'success',
+        data: { publicRegistrationEnabled: env.PUBLIC_REGISTRATION_ENABLED },
+    });
+};
 
 /**
  * Expose uniquement la représentation publique de la politique canonique.

@@ -53,7 +53,7 @@ describe('errorHandler', () => {
 
     it('masque une erreur interne et ne journalise pas ses propriétés arbitraires', () => {
         const error = Object.assign(
-            new Error('database unavailable'),
+            new Error('private database connection details'),
             {
                 config: {
                     authorization: 'Bearer secret-token',
@@ -87,7 +87,7 @@ describe('errorHandler', () => {
             {
                 requestId: 'request-123',
                 name: 'Error',
-                message: 'database unavailable',
+                code: 'UNHANDLED_ERROR',
             },
         );
 
@@ -95,17 +95,24 @@ describe('errorHandler', () => {
         expect(loggedPayload).not.toHaveProperty('config');
         expect(loggedPayload).not.toHaveProperty('password');
         expect(loggedPayload).not.toHaveProperty('stack');
+        expect(loggedPayload).not.toHaveProperty('message');
+        expect(JSON.stringify(loggedPayload)).not.toContain('private database connection details');
     });
 });
 
 describe('buildSafeErrorLog', () => {
+    it('ne journalise ni un nom arbitraire ni un message de dépendance', () => {
+        expect(buildSafeErrorLog({ name: 'private-name', message: 'private-message' })).toEqual({
+            requestId: null, name: 'Error', code: 'UNHANDLED_ERROR',
+        });
+    });
     it('produit une structure minimale pour une valeur non standard', () => {
         expect(
             buildSafeErrorLog({}, 'request-456'),
         ).toEqual({
             requestId: 'request-456',
             name: 'Error',
-            message: 'Unknown error',
+            code: 'UNHANDLED_ERROR',
         });
     });
 });

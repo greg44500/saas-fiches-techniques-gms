@@ -1160,3 +1160,7 @@ Aucun de ces anciens fichiers ne doit être supprimé avant validation explicite
 Toute évolution qui modifie une surface HTTP observable, une règle d’autorisation, une frontière tenant, un DTO public ou un invariant transversal doit vérifier dans le même lot si ce contrat doit être mis à jour.
 
 Une synthèse de reprise ou un rapport de milestone ne doit jamais devenir le lieu où une nouvelle règle contractuelle est figée durablement.
+
+## Politique d'inscription publique configurable (branche PRE-BETA-003, non livrée)
+
+`GET /api/auth/registration-policy` : public, 200, `{ status: 'success', data: { publicRegistrationEnabled: boolean } }`, Cache-Control: no-store. `POST /api/auth/register` renvoie 403 si désactivé. Valeur par défaut true. Le parcours commercial et les autres invitations conservent leurs contrats propres. Le frontend lit la politique du serveur, ne présente pas l'inscription directe si la politique est indisponible ou false, et conserve le parcours commercial muni d'un token. Aucun profil, rôle ni plan supplémentaire.

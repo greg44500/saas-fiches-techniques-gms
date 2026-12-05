@@ -10,6 +10,11 @@ function getAccessTokenFromResponse(response) {
 
 const authApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
+    getRegistrationPolicy: build.query({
+      query: () => '/auth/registration-policy',
+      transformResponse: (response) => response?.data?.publicRegistrationEnabled === true,
+      extraOptions: { skipReauth: true },
+    }),
     getPasswordPolicy: build.query({
       query: () => '/auth/password-policy',
       transformResponse: (response) => response?.data?.passwordPolicy ?? null,
@@ -147,6 +152,7 @@ export const {
   useForgotPasswordMutation,
   useGetCurrentUserQuery,
   useGetPasswordPolicyQuery,
+  useGetRegistrationPolicyQuery,
   useLazyGetCurrentUserQuery,
   useLoginMutation,
   useLogoutAllMutation,

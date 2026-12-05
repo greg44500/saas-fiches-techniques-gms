@@ -29,6 +29,7 @@ const {
         logoutAll: vi.fn((_req, res) => res.status(204).send()),
         me: vi.fn((_req, res) => res.status(200).json({ status: 'success' })),
         passwordPolicy: vi.fn((_req, res) => res.status(200).json({ status: 'success' })),
+        registrationPolicy: vi.fn((_req, res) => res.status(200).json({ status: 'success', data: { publicRegistrationEnabled: true } })),
         refresh: vi.fn((_req, res) => res.status(200).json({ status: 'success' })),
         register: vi.fn((_req, res) => res.status(201).json({ status: 'success' })),
         resetPassword: vi.fn((_req, res) => res.status(200).json({ status: 'success' })),
@@ -73,6 +74,12 @@ beforeEach(() => {
 
 
 describe('auth public abuse controls wiring', () => {
+    it('monte le contrôleur de politique d’inscription', async () => {
+        const response = await request(app).get('/auth/registration-policy');
+        expect(response.status).toBe(200);
+        expect(handlers.registrationPolicy).toHaveBeenCalledOnce();
+        expect(handlers.register).not.toHaveBeenCalled();
+    });
     it('rate-limit register avant la validation du body', async () => {
         const response = await request(app)
             .post('/auth/register')

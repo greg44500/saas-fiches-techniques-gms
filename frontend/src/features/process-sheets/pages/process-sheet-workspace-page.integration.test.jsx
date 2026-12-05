@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
@@ -42,7 +42,7 @@ import { ProcessSheetWorkspacePage } from '@/features/process-sheets/pages/proce
 const initialData = () => ({
   process: {
     id: 'process-1', technicalSheetId: 'sheet-1',
-    title: 'Assemblage tartine', status: 'ACTIVE', editorialState: 'DRAFT',
+    title: 'Assemblage tartine', status: 'ACTIVE', editorialState: 'DRAFT', revision: 0,
   },
   draft: { id: 'draft-1', revision: 0, phases: [], unassignedReasons: [] },
   sourceIngredients: {
@@ -66,11 +66,16 @@ function view() {
   );
 }
 
-async function addFreePhase(user) {
+async function addFreePhase(user, title = 'Nouvelle phase') {
   await user.click(screen.getByRole('button', { name: 'Ajouter une phase' }));
   await user.click(screen.getByRole('button', { name: 'Autre phase…' }));
-  await user.type(screen.getByRole('textbox', { name: 'Intitulé' }), 'Nouvelle phase');
-  await user.click(screen.getByRole('button', { name: 'Ajouter la phase' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Nouvel intitulé de phase' });
+  const input = within(dialog).getByRole('textbox', { name: 'Intitulé' });
+  // Saisie de données, pas un test de frappe caractère par caractère.
+  fireEvent.change(input, { target: { value: title } });
+  expect(input).toHaveValue(title);
+  await user.click(within(dialog).getByRole('button', { name: 'Ajouter la phase' }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
 }
 
 beforeEach(() => {
@@ -87,6 +92,7 @@ beforeEach(() => {
   mocks.save.mockImplementation((body) => ({
     unwrap: vi.fn().mockResolvedValue({
       id: 'draft-1', revision: body.expectedRevision + 1,
+      processRevision: body.expectedRevision + 1,
       phases: body.phases, unassignedReasons: body.unassignedReasons,
     }),
   }));
@@ -120,7 +126,10 @@ describe('M-006 — chaîne page → éditeur réel → sauvegarde', () => {
       .getByRole('status')).toHaveTextContent('0 affectés · 2 à affecter');
     expect(screen.getByRole('navigation', { name: 'Navigation des phases et étapes' })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Étapes de la phase 1' })).toBeInTheDocument();
-    await user.type(within(step).getByRole('textbox', { name: 'Instructions' }), 'Assembler les éléments');
+    const instructions = within(step).getByRole('textbox', { name: 'Instructions' });
+    fireEvent.change(instructions, { target: { value: 'Assembler les éléments' } });
+    expect(instructions).toHaveValue('Assembler les éléments');
+    expect(mocks.save).not.toHaveBeenCalled();
     const selection = within(step).getByRole('group', { name: 'Ingrédients affectés à cette étape' });
     await user.click(within(selection).getByRole('button', { name: 'Associer des ingrédients' }));
     await user.click(within(selection).getAllByRole('checkbox')[1]);

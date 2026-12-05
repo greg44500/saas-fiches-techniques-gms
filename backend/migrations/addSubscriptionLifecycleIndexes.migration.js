@@ -1,14 +1,6 @@
 import { Subscription } from '../modules/subscriptions/subscription.model.js';
 
-const hasExactIndex = (indexes, expectedKey) => indexes.some((index) => {
-    const keys = Object.keys(index.key ?? {});
-    const expectedKeys = Object.keys(expectedKey);
-
-    return keys.length === expectedKeys.length
-        && expectedKeys.every(
-            (key) => index.key?.[key] === expectedKey[key],
-        );
-});
+import { operationalIndexExists } from './indexDefinition.js';
 
 /**
  * Provisionne explicitement les index utilisés par les jobs de cycle de vie.
@@ -40,9 +32,9 @@ const migrateSubscriptionLifecycleIndexes = async () => {
         'scheduledChange.effectiveAt': 1,
     };
 
-    const trialExpirationExists = hasExactIndex(indexes, trialExpirationKey);
-    const scheduledCancellationExists = hasExactIndex(indexes, scheduledCancellationKey);
-    const scheduledDowngradeExists = hasExactIndex(indexes, scheduledDowngradeKey);
+    const trialExpirationExists = operationalIndexExists(indexes, trialExpirationKey, 'subscription_trial_expiration_lookup');
+    const scheduledCancellationExists = operationalIndexExists(indexes, scheduledCancellationKey, 'subscription_scheduled_cancellation_lookup');
+    const scheduledDowngradeExists = operationalIndexExists(indexes, scheduledDowngradeKey, 'subscription_scheduled_downgrade_lookup');
 
     if (!trialExpirationExists) {
         await Subscription.collection.createIndex(

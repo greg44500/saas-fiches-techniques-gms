@@ -7,17 +7,15 @@ import { env } from '../config/env.js';
  * arbitraires (config, réponse distante, URI, credentials, etc.). Le logger
  * global ne doit donc jamais sérialiser aveuglément l'objet reçu.
  */
+const SAFE_ERROR_NAMES = new Set([
+    'Error', 'TypeError', 'RangeError', 'SyntaxError', 'ValidationError',
+    'CastError', 'MongoServerError', 'MongoNetworkError', 'MongoServerSelectionError',
+]);
+
 const buildSafeErrorLog = (error, requestId = null) => ({
     requestId,
-    name: typeof error?.name === 'string'
-        ? error.name
-        : 'Error',
-    message: typeof error?.message === 'string'
-        ? error.message
-        : 'Unknown error',
-    ...(env.NODE_ENV === 'development' && typeof error?.stack === 'string'
-        ? { stack: error.stack }
-        : {}),
+    name: SAFE_ERROR_NAMES.has(error?.name) ? error.name : 'Error',
+    code: 'UNHANDLED_ERROR',
 });
 
 /**
@@ -25,7 +23,7 @@ const buildSafeErrorLog = (error, requestId = null) => ({
  *
  * Les erreurs opérationnelles peuvent exposer leur message contrôlé au client.
  * Les erreurs inattendues restent génériques côté HTTP et sont journalisées
- * avec un sous-ensemble explicite de propriétés seulement.
+ * sans message brut ni stack provenant de la dépendance.
  */
 const errorHandler = (error, req, res, next) => {
     const statusCode = error.statusCode ?? 500;

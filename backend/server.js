@@ -1,56 +1,33 @@
-import { app } from "./app.js";
+import { createServer } from 'node:http';
 
-import {
-    connectDB,
-} from "./config/db.js";
-
-import {
-    env,
-} from "./config/env.js";
-
+import { app } from './app.js';
+import { connectDB, disconnectDB } from './config/db.js';
+import { env } from './config/env.js';
+import { createServerLifecycle } from './runtime/serverLifecycle.js';
 import {
     temporaryFileMaintenanceService,
-} from "./services/storage/temporaryFileMaintenance.service.js";
+} from './services/storage/temporaryFileMaintenance.service.js';
 
+const server = createServer(app);
+const lifecycle = createServerLifecycle({
+    server,
+    listenOptions: { port: env.PORT, host: env.HTTP_BIND_HOST },
+    connect: () => connectDB(env.MONGODB_URI),
+    cleanup: () => temporaryFileMaintenanceService.runStartupCleanup(),
+    disconnect: disconnectDB,
+    markDraining: () => { app.locals.isShuttingDown = true; },
+    setExitCode: (code) => { process.exitCode = code; },
+    forceExit: (code) => process.exit(code),
+});
 
-/**
- * Démarre l'API uniquement après l'initialisation de ses dépendances.
- *
- * MongoDB est une dépendance indispensable : son indisponibilité empêche le
- * démarrage. La purge des temporaires est différente : elle améliore la
- * résilience du stockage, mais une erreur ponctuelle de maintenance ne doit
- * pas rendre toute l'API indisponible.
- */
-const startServer = async () => {
-    try {
-        await connectDB(env.MONGODB_URI);
+// Register before startup so termination during connection is also handled.
+process.on('SIGTERM', () => { void lifecycle.stop(); });
+process.on('SIGINT', () => { void lifecycle.stop(); });
 
-        /*
-         * L'orchestrateur absorbe et journalise lui-même les erreurs de purge.
-         * L'attente garantit toutefois que le nettoyage commencé au démarrage
-         * se termine avant que l'API accepte de nouveaux uploads.
-         */
-        await temporaryFileMaintenanceService
-            .runStartupCleanup();
-
-        app.listen(env.PORT, () => {
-            console.log(
-                `Serveur démarré sur le port ${env.PORT}.`,
-            );
-        });
-    } catch (error) {
-        /*
-         * À ce stade, l'erreur provient d'une dépendance indispensable au
-         * démarrage, actuellement la connexion MongoDB.
-         */
-        console.error(
-            "Impossible de démarrer le serveur : connexion à MongoDB échouée.",
-            error.message,
-        );
-
-        process.exit(1);
-    }
-};
-
-
-startServer();
+try {
+    await lifecycle.start();
+} catch {
+    // Driver errors and bind errors may contain infrastructure details.
+    console.error('Impossible de démarrer l’API.');
+    await lifecycle.stop({ failed: true });
+}
