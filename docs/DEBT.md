@@ -1,3 +1,9 @@
+## PRE-BETA-003 — intermittence Select M-004 et preuve navigateur (2026-12-05)
+
+Journal local 1548/1549, unique échec documenté : option Portion absente avec trigger Base de vente fermé. Cause exacte non reproduite. Contrat M-004 conservé, parcours clavier RTL et clic navigateur réel ajoutés à la qualification (voir REPRISE-CURRENT). Ne pas fermer cette dette sans répétitions ciblées et suite complète, ni supprimer les autres preuves souris/permissions. Audit CI 46938134190 encore bloquant (cross-spawn et react-router) ; corrections de dépendances non incluses faute de résolution npm vérifiée. Aucune action sur le Core ou Atlas.
+
+---
+
 ## PRE-BETA-003 — RTL M-003/M-006 (2026-12-02)
 
 Dernier journal local : 1545/1549, quatre timeouts de 5000 ms, aucun échec d'assertion métier fourni. Test Article anciennement en timeout réussi cette fois. Revue des fixtures et des composants : scénario navigation avec titre distinct, révisions mockées GET/PUT cohérentes, préparation des valeurs par événement React change au lieu de frappes répétées dans les quatre fichiers concernés, focus/blur DatePicker et interactions userEvent conservés. Le délai et les règles de sécurité ne changent pas. Cause exacte des timeouts non démontrée ; tests ciblés puis suite complète requis sur nouveau HEAD. Ne pas clôturer la dette avant preuves.
