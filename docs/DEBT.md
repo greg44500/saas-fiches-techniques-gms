@@ -1,3 +1,9 @@
+## PRE-BETA-003 — dépendances de sécurité (2026-12-06)
+
+Remédiation candidate à qualifier : cross-spawn 7.0.6 → 7.1.2 et minimatch 11.0.9 → 11.0.10 dans les deux lockfiles, React Router 8.3.1 → 8.5.1 (frontend), ajout transitif @remix-run/route-pattern 0.22.1. Résolutions npm issues de l'archive temporaire du propriétaire ; conservation des 16 entrées libc Linux initiales. Qualification fonctionnelle précédente acquise sur 329b15c (CI : 3944 tests, gate native verte) ; nouvel audit et requalification complète obligatoires. Ne pas clôturer la dette sécurité avant preuve. Voir REPRISE-CURRENT.
+
+---
+
 ## PRE-BETA-003 — intermittence Select M-004 et preuve navigateur (2026-12-05)
 
 Journal local 1548/1549, unique échec documenté : option Portion absente avec trigger Base de vente fermé. Cause exacte non reproduite. Contrat M-004 conservé, parcours clavier RTL et clic navigateur réel ajoutés à la qualification (voir REPRISE-CURRENT). Ne pas fermer cette dette sans répétitions ciblées et suite complète, ni supprimer les autres preuves souris/permissions. Audit CI 46938134190 encore bloquant (cross-spawn et react-router) ; corrections de dépendances non incluses faute de résolution npm vérifiée. Aucune action sur le Core ou Atlas.
