@@ -1,3 +1,9 @@
+## PRE-BETA-003 — qualification CI de clôture (2026-12-06)
+
+La PR #60 a qualifié 502cac37 via les runs 47661468568 et 47661468574 : 4020 tests réussis (2365 backend, 1549 frontend, 41 E2E ordinaires, 2 privés, 63 natifs), zéro vulnérabilité dans les trois audits. Remédiation des dépendances et tests du dernier lot d'intégrité validés sur ce candidat ; aucune réouverture sans défaut avéré. Les états antérieurs ci-dessous sont historiques. Exception de clôture approuvée par le propriétaire : pas de campagne Windows globale redondante, CI obligatoire sur le HEAD final et après merge main. Les audits locaux sont rapportés par le propriétaire. Restent dette/contrôles production : inventaire Mongoose réel et qualification bootstrap Atlas (verrou conservé), recette SMTP Brevo v10, Linux réel, accès et droits Atlas, sauvegarde indépendante/restauration avant utilisateurs réels. Aucun changement de scope ni suppression de la preuve locale.
+
+---
+
 ## PRE-BETA-003 — état de la dette sécurité et intégrité (2026-12-06)
 
 La remédiation npm de 770fb16 est qualifiée en CI : Core Gate #258 (47656008445), job d’audit 146102436416, zéro vulnérabilité dans les trois lockfiles ; Deployment Gate #7 (47656008434) verte. Les mentions d’audit bloquant ci-dessous décrivent les états antérieurs. PR #59 fusionnée par merge commit 2dccb493 vers deploy sur décision du propriétaire, arbre identique au merge testé. La qualification Windows post-sécurité reste à produire et les audits seront répétés sur le HEAD définitif. Les vulnérabilités recensées évoluent.

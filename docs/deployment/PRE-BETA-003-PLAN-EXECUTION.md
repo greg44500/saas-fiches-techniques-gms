@@ -1,3 +1,11 @@
+## Actualisation qualification et préparation Atlas — 2026-12-06
+
+PR #60 : Core Gate 47661468568 et Deployment Gate 47661468574 success sur 502cac37, 4020 tests et trois audits sans vulnérabilité. Provenance Core v1.3.0 actualisée après qualification, gate du HEAD final et post-main requises. Décision propriétaire de clôture : supprimer les campagnes Windows redondantes, sans affaiblir les gates. Après fusion, nettoyage des branches et alignement local sûr.
+
+Préparation Atlas selon captures/confirmations du propriétaire : projet dédié, cluster gms-beta Free AWS Paris, actif après avertissement transitoire, aucune collection applicative affichée, utilisateur SCRAM gms_beta_app restreint au cluster avec readWrite@fichepilot_beta après correction, liste IP /32 non ouverte à Internet, hôte SRV relevé. Ne jamais consigner le mot de passe ni l'URI authentifiée ; renseigner /etc/fichepilot/fichepilot.env sur le VPS, autoriser son IP après GO. Vérifier indépendamment l'hôte Atlas et la base, diagnostic lecture seule, droits réels et bootstrap qualifié avant démarrage. Aucun accès Atlas réel ni reset de la preuve. Recette Brevo v10, inventaire Mongoose réel, revue P0–P2 et GO préachat restent requis ; package issu de main approuvé. Sauvegardes/restauration avant vrais pilotes.
+
+---
+
 ## Actualisation clôture préachat — 2026-12-06
 
 Core Gate #258 et Deployment Gate #7 réussies sur le merge temporaire du lot sécurité (4004 exécutions de tests, zéro vulnérabilité dans chacun des trois audits). PR #59 fusionnée par merge commit 2dccb493 sur décision du propriétaire, mêmes parents et même arbre que le merge testé. Le dernier lot d’intégrité, sa qualification Windows, la provenance Core et la recette Brevo Nodemailer v10 sont à solder sur deploy avant PR vers main. P0–P2 restent sans frais. Après gate post-main, contrôler et nettoyer uniquement les branches réellement fusionnées et réaligner le checkout Windows sans destruction. Aucun changement de la preuve MongoDB locale ni de la classification/verrou Atlas. GO préachat et opérations réelles distincts ; première connexion fictive puis restauration indépendante qualifiée avant vrais pilotes.

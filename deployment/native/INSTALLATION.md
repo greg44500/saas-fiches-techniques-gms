@@ -1,3 +1,9 @@
+## Actualisation clôture — 2026-12-06
+
+PR #60 : CI du candidat 502cac37 verte (Core Gate 47661468568, Deployment Gate 47661468574). Provenance Core v1.3.0 enregistrée après qualification ; gate du HEAD final et post-main exigées avant bundle de référence. Les mentions antérieures de Core futur/qualification CI en attente sont historiques. Le modèle de production est volontairement non fonctionnel avant substitution des valeurs ; saisir l'URI Atlas sur le VPS uniquement. Cluster gms-beta préparé par le propriétaire, base cible fichepilot_beta, compte dédié restreint ; vérifier indépendamment le nom DNS SRV, l'IP autorisée et les droits réels. Bootstrap Atlas toujours verrouillé ; aucune nouvelle recette Atlas ou Brevo réelle, inventaire Mongoose effectif, installation Linux ou sauvegarde/restauration démontrée par la CI. Aucun achat ni activation sans GO distinct.
+
+---
+
 ## Actualisation préachat — 2026-12-06
 
 La PR #59 a été fusionnée vers deploy après les gates #258/#7 vertes sur le même arbre Git, sur décision du propriétaire. La provenance et le dernier lot intégrité restent soumis à qualification avant la PR deploy → main. Ne préparer un bundle de référence qu’à partir d’un SHA main approuvé après gate post-fusion ; aucun transfert, activation, provisionnement, accès Atlas ni achat n’est autorisé par cette fusion. Le bootstrap Atlas reste verrouillé. La recette Linux réelle et la recette Brevo v10 sont distinctes des tests hors réseau. Les sauvegardes indépendantes et la restauration doivent être qualifiées avant la bêta réelle, même si la première connexion fictive les précède.
