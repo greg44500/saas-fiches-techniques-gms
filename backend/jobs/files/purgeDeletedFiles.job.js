@@ -52,7 +52,7 @@ const runPurgeDeletedFilesJob = async ({
         logger.error(
             'La maintenance de purge des fichiers a échoué.',
             {
-                message: error.message,
+                code: 'JOB_FAILED',
             },
         );
 

@@ -74,7 +74,7 @@ describe('runExpireTrialsJob', () => {
         expect(logger.error).toHaveBeenCalledWith(
             'La maintenance des trials commerciaux a échoué.',
             {
-                message: error.message,
+                code: 'JOB_FAILED',
             },
         );
     });

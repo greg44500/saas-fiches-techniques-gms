@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -38,11 +38,16 @@ function view(overrides = {}) {
     </TooltipProvider>,
   );
 }
-async function addFreePhase(user) {
+async function addFreePhase(user, title = 'Nouvelle phase') {
   await user.click(screen.getByRole('button', { name: 'Ajouter une phase' }));
   await user.click(screen.getByRole('button', { name: 'Autre phase…' }));
-  await user.type(screen.getByRole('textbox', { name: 'Intitulé' }), 'Nouvelle phase');
-  await user.click(screen.getByRole('button', { name: 'Ajouter la phase' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Nouvel intitulé de phase' });
+  const input = within(dialog).getByRole('textbox', { name: 'Intitulé' });
+  // Saisie de données, pas un test de frappe caractère par caractère.
+  fireEvent.change(input, { target: { value: title } });
+  expect(input).toHaveValue(title);
+  await user.click(within(dialog).getByRole('button', { name: 'Ajouter la phase' }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
 }
 async function addStep(user) {
   await addFreePhase(user);
@@ -245,8 +250,14 @@ describe('M-006 — arbre phases/étapes et éditeur contextuel', () => {
     const user = userEvent.setup();
     view();
     const step = await addStep(user);
-    await user.type(within(step).getByRole('textbox', { name: 'Instructions' }), 'Peser les ingrédients');
-    await addFreePhase(user);
+    const instructions = within(step).getByRole('textbox', { name: 'Instructions' });
+    fireEvent.change(instructions, { target: { value: 'Peser les ingrédients' } });
+    expect(instructions).toHaveValue('Peser les ingrédients');
+    expect(mocks.save).not.toHaveBeenCalled();
+    // Un nouveau titre distinct respecte l'unicité de la bibliothèque.
+    await addFreePhase(user, 'Contrôle final');
+    expect(screen.getByRole('heading', { name: 'Phase 2 : Contrôle final' })).toBeInTheDocument();
+    expect(mocks.save).not.toHaveBeenCalled();
     await user.click(within(navigation()).getByRole('button', { name: 'Sélectionner étape 1 : Nouvelle étape' }));
     expect(within(screen.getByRole('article', { name: 'Étape 1' }))
       .getByRole('textbox', { name: 'Instructions' })).toHaveValue('Peser les ingrédients');
@@ -419,19 +430,27 @@ describe('M-006 — arbre phases/étapes et éditeur contextuel', () => {
       .not.toBeInTheDocument();
     expect(within(dialog).queryByRole('spinbutton')).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Ajouter' }));
-    await user.type(within(dialog).getByRole('textbox', { name: 'Points de vigilance 1' }),
-      'Surveiller la texture');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Points de vigilance 1' }),
+      { target: { value: 'Surveiller la texture' } });
     const quality = within(dialog).getByRole('group', { name: 'Qualité' });
     await user.click(within(quality).getByRole('button', { name: 'Ajouter un contrôle' }));
-    await user.type(within(quality).getByRole('textbox', { name: 'Qualité Instruction 1' }),
-      'Vérifier la couleur');
-    await user.type(within(quality).getByRole('textbox', { name: 'Qualité Critère attendu 1' }),
-      'Dorée');
+    fireEvent.change(within(quality).getByRole('textbox', { name: 'Qualité Instruction 1' }),
+      { target: { value: 'Vérifier la couleur' } });
+    fireEvent.change(within(quality).getByRole('textbox', { name: 'Qualité Critère attendu 1' }),
+      { target: { value: 'Dorée' } });
     const sanitary = within(dialog).getByRole('group', { name: 'Maîtrise sanitaire' });
     await user.click(within(sanitary).getByRole('button', { name: 'Ajouter un contrôle' }));
-    await user.type(within(sanitary).getByRole('textbox', {
+    fireEvent.change(within(sanitary).getByRole('textbox', {
       name: 'Maîtrise sanitaire Instruction 1',
-    }), 'Contrôler la température');
+    }), { target: { value: 'Contrôler la température' } });
+    expect(within(dialog).getByRole('textbox', { name: 'Points de vigilance 1' }))
+      .toHaveValue('Surveiller la texture');
+    expect(within(quality).getByRole('textbox', { name: 'Qualité Instruction 1' }))
+      .toHaveValue('Vérifier la couleur');
+    expect(within(quality).getByRole('textbox', { name: 'Qualité Critère attendu 1' }))
+      .toHaveValue('Dorée');
+    expect(within(sanitary).getByRole('textbox', { name: 'Maîtrise sanitaire Instruction 1' }))
+      .toHaveValue('Contrôler la température');
     await user.click(within(dialog).getByRole('button', { name: 'Valider' }));
     expect(within(step).getByRole('button', {
       name: /Vigilance, qualité et maîtrise sanitaire/,

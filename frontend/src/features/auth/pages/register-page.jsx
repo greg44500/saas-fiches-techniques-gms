@@ -11,6 +11,7 @@ import { Field, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
   useGetPasswordPolicyQuery,
+  useGetRegistrationPolicyQuery,
   useRegisterMutation,
 } from '@/features/auth/api/auth-api';
 import { registerSchema } from '@/features/auth/validation/auth-schemas';
@@ -33,6 +34,11 @@ function RegisterPage() {
   const commercialInvitationState = commercialInvitationToken
     ? buildCommercialInvitationAuthState()
     : undefined;
+  const { data: publicRegistrationEnabled, isError: registrationPolicyError } =
+    useGetRegistrationPolicyQuery(undefined, {
+      skip: Boolean(commercialInvitationToken),
+      refetchOnMountOrArgChange: true,
+    });
   const { data: passwordPolicy } = useGetPasswordPolicyQuery();
   const [registerAccount, registerAccountState] = useRegisterMutation();
   const [registerCommercialRecipient, commercialRegisterState] =
@@ -70,6 +76,7 @@ function RegisterPage() {
           token: commercialInvitationToken,
         }).unwrap();
       } else {
+        if (registrationPolicyError || publicRegistrationEnabled !== true) return;
         await registerAccount(payload).unwrap();
       }
 
@@ -90,6 +97,24 @@ function RegisterPage() {
       });
     }
   };
+
+  if (!commercialInvitationToken && (registrationPolicyError || publicRegistrationEnabled !== true)) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Créer votre compte</h1>
+        <p role="status" className="text-sm text-muted-foreground">
+          {registrationPolicyError
+            ? 'Impossible de vérifier la disponibilité des inscriptions. Réessayez ultérieurement.'
+            : publicRegistrationEnabled === false
+              ? 'Les inscriptions sont actuellement réservées aux personnes invitées.'
+              : 'Vérification de la disponibilité des inscriptions…'}
+        </p>
+        <Link className="font-medium text-primary hover:underline" to="/login">
+          Se connecter
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

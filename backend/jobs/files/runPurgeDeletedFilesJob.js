@@ -21,11 +21,11 @@ const run = async () => {
     try {
         await connectDB(env.MONGODB_URI);
         await runPurgeDeletedFilesJob();
-    } catch (error) {
+    } catch {
         console.error(
             'Échec du job de purge des fichiers.',
             {
-                message: error.message,
+                code: 'JOB_FAILED',
             },
         );
         process.exitCode = 1;

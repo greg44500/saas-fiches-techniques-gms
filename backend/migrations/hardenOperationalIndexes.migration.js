@@ -1,4 +1,4 @@
-import { isDeepStrictEqual } from 'node:util';
+import { operationalIndexExists } from './indexDefinition.js';
 
 import { FILE_STATUS } from '../constants/file.constants.js';
 import { AuditLog } from '../modules/auditLog/auditLog.model.js';
@@ -9,17 +9,6 @@ import { User } from '../modules/users/user.model.js';
 import { Workspace } from '../modules/workspace/workspace.model.js';
 import { WorkspaceMember } from '../modules/workspaceMember/workspaceMember.model.js';
 
-const hasExpectedIndex = ({ indexes, key, partialFilterExpression }) =>
-    indexes.some((index) =>
-        isDeepStrictEqual(index.key, key)
-        && (
-            partialFilterExpression === undefined
-            || isDeepStrictEqual(
-                index.partialFilterExpression,
-                partialFilterExpression,
-            )
-        ));
-
 const ensureIndex = async ({
     collection,
     indexes,
@@ -27,24 +16,7 @@ const ensureIndex = async ({
     name,
     partialFilterExpression,
 }) => {
-    if (hasExpectedIndex({ indexes, key, partialFilterExpression })) {
-        return false;
-    }
-
-    const conflictingNamedIndex = indexes.find(
-        (index) => index.name === name,
-    );
-
-    /*
-     * Un nom d'index identique avec une définition différente représente une
-     * dérive de schéma. La migration doit s'arrêter explicitement plutôt que
-     * masquer le problème ou tenter une suppression destructive automatique.
-     */
-    if (conflictingNamedIndex) {
-        throw new Error(
-            `L'index ${name} existe avec une définition incompatible ; intervention manuelle requise.`,
-        );
-    }
+    if (operationalIndexExists(indexes, key, name, partialFilterExpression)) return false;
 
     const options = {
         name,

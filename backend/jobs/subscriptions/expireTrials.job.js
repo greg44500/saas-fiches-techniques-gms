@@ -43,7 +43,7 @@ const runExpireTrialsJob = async ({
         return result;
     } catch (error) {
         logger.error('La maintenance des trials commerciaux a échoué.', {
-            message: error.message,
+            code: 'JOB_FAILED',
         });
         throw error;
     }

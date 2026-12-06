@@ -57,7 +57,7 @@ describe('runApplyScheduledDowngradesJob', () => {
 
         expect(logger.error).toHaveBeenCalledWith(
             'Scheduled downgrade job failed',
-            { message: error.message },
+            { code: 'JOB_FAILED' },
         );
     });
 

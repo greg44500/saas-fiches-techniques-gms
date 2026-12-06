@@ -1,4 +1,4 @@
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 
 import { PageLoader } from '@/components/shared/page-loader';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { useListWorkspacesQuery } from '@/features/workspace/api/workspace-api';
 import { resolveWorkspaceContext } from '@/features/workspace/lib/resolve-workspace-context';
 
 function WorkspaceEntryPage() {
+  const location = useLocation();
   const {
     data: platformAccess,
     isLoading: isPlatformAccessLoading,
@@ -20,13 +21,15 @@ function WorkspaceEntryPage() {
   const {
     data: workspaces = [],
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = useListWorkspacesQuery(undefined, {
     skip: platformContextPending || Boolean(platformDestination),
+    refetchOnMountOrArgChange: true,
   });
 
-  if (platformContextPending || isLoading) {
+  if (platformContextPending || (!platformDestination && (isLoading || isFetching))) {
     return <PageLoader />;
   }
 
@@ -50,7 +53,13 @@ function WorkspaceEntryPage() {
     );
   }
 
-  const resolution = resolveWorkspaceContext(workspaces);
+  // Après un archivage confirmé, ne jamais rouvrir l'espace retiré
+  // depuis un cache transitoire. Ce state ne confère aucun droit.
+  const archivedWorkspaceId = location.state?.archivedWorkspaceId;
+  const usableWorkspaces = archivedWorkspaceId
+    ? workspaces.filter(({ id }) => id !== archivedWorkspaceId)
+    : workspaces;
+  const resolution = resolveWorkspaceContext(usableWorkspaces);
 
   if (resolution.type === 'onboarding') {
     return <Navigate to="/onboarding/workspace" replace />;

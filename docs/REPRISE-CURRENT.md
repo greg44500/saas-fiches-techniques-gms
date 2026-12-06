@@ -1,3 +1,83 @@
+## PRE-BETA-003 — remédiation ciblée des dépendances (2026-12-06)
+
+Le propriétaire a confirmé la qualification locale de M-004 et release:check. Les journaux GitHub du 2026-12-05, runs 47510855821 et 47510855812, sur le merge temporaire 5cb8351 de 329b15c vers a6f6fd1, prouvent 2352/2352 backend, 1549/1549 frontend, 41/41 E2E ordinaires, 2/2 privés, gate de déploiement native réussie. La relance de l'audit n'a pas résolu les alertes (job 145657921801 en échec). Dette sécurité distincte de la stabilisation fonctionnelle : cross-spawn 7.0.6 (critique, GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f), minimatch 11.0.9 (faible, GHSA-3924-r96c-gp9w), react-router 8.3.1 (haute, GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj, GHSA-mjj8-rxh9-q8f5).
+
+Archive fichepilot-security.zip produite par le propriétaire dans un répertoire temporaire : quatre fichiers comparés aux blobs Git de 329b15c. Manifest backend strictement identique. Résolutions npm fournies : cross-spawn 7.1.2 et minimatch 11.0.10 (dev transitives backend/frontend), react-router 8.5.1 (manifest ^8.5.1), nouvelle dépendance transitive @remix-run/route-pattern 0.22.1. Les nouvelles contraintes peer React/React DOM >=19.2.7 sont satisfaites par 19.2.8 ; types optionnels. Aucun autre changement de version. Les blobs de reconstruction correspondent exactement aux SHA Git de l'archive après retrait des seules métadonnées libc (10 entrées backend, 6 frontend) absentes des fichiers générés. Le lot final conserve ces métadonnées Linux d'origine (glibc/musl), pour préserver le ciblage des binaires natifs Rolldown et Lightning CSS. Les URL et empreintes SRI des paquets nouveaux/modifiés proviennent exclusivement de l'archive npm, sans fabrication. Aucun changement de code, tests, pipeline, permissions, lockfile E2E, Core source ou provenance.
+
+Qualification encore requise sur le nouveau HEAD : npm ci (trois périmètres), audits complets à seuil low en local, gate canonique release:check, 41 E2E ordinaires, 2 privés D-020, gate native et audit CI. Les résultats des audits temporaires ne sont pas joints à l'archive ; aucune absence de vulnérabilité ou réussite du nouveau lot n'est revendiquée avant exécution. Aucun merge, accès Atlas, reset bootstrap, achat ou release. Contrôles d'isolation E2E et d'index bootstrap restant à finaliser avant la provenance et la fusion.
+
+---
+
+## PRE-BETA-003 — sélection M-004, qualification croisée RTL / navigateur (2026-12-05)
+
+Le propriétaire a déclaré la stabilisation RTL M-003/M-006 verte localement, puis transmis un nouveau journal frontend : 1548/1549 tests, 361/362 fichiers, 163,38 s ; un seul échec visible, M-004 create-dialog (option Portion introuvable). Le SHA local et un éventuel deuxième échec ne sont pas fournis. Le HEAD distant contrôlé avant intervention est bb1463683aa36dd8e474f9f79bd325802dd7fcb8. Les logs CI des runs 46938134190 et 46938134516 prouvent sur le merge temporaire cad7960 (bb146368 vers a6f6fd1) 2352 backend, 1549 frontend, 40 E2E ordinaires, 2 privés et 60 natifs réussis. L'audit reste rouge : cross-spawn 7.0.6 backend/frontend et react-router 8.3.1 frontend ; E2E audit vert. Aucune clôture de la sécurité ni de la provenance.
+
+La trace montre Base de vente aria-expanded=false immédiatement après userEvent.click ; données saisies correctes, option PORTION présente dans les metadata simulées. Les primitives Base UI 1.8.0 utilisent des interactions de pointeur et la géométrie du popup ; setup.js compense déjà partiellement les rectangles nuls de jsdom. La cause exacte (fermeture immédiate, ouverture manquée, ordonnancement) n'est pas reproduite ni démontrée. Le contrat M-004 et la création transactionnelle backend sont inchangés. Le scénario RTL vérifie désormais la navigation au clavier (Tab, Enter, End, Enter), l'ouverture accessible, la sélection, la fermeture, l'absence de mutation prématurée et une unique mutation avec le payload métier complet. Une preuve navigateur distincte impose le clic souris réel dans Chromium, l'ouverture/fermeture, les données saisies, la requête POST, le statut 201 et la réponse de création (80 portions, base PORTION). Aucun mock du Select, aucun retry, skip, délai augmenté ou changement de code applicatif/permissions/configuration/dépendance. Les autres tests de pointeur et de sécurité sont conservés.
+
+Qualification à obtenir : test RTL ciblé avec budget inchangé et plusieurs campagnes indépendantes (aucun retry), suite frontend complète en mode normal, E2E ciblé et gate complète incluant désormais 41 E2E ordinaires attendus, 2 privés et audits. En cas d'échec clavier ou navigateur, diagnostiquer la dernière transition et l'état réel du popup ; ne pas substituer une interaction plus permissive. Core, Atlas, preuve bootstrap et PR #59 inchangés. Aucun résultat de test du nouveau lot revendiqué avant exécution.
+
+---
+
+## PRE-BETA-003 — stabilisation consolidée RTL M-003/M-006 (2026-12-02)
+
+Dernière campagne frontend locale communiquée : 1545/1549 tests, 359/362 fichiers, 222,74 s, quatre timeouts de 5000 ms dans process-sheet-draft-editor (2), process-sheet-workspace-page.integration (1), supplier-catalog-import-dialog (1). Le test fournisseur Article anciennement en timeout passe dans cette campagne. Pas d'assertion métier échouée dans les extraits. Les trois fichiers en échec, vite.config.js et setup.js sont identiques à deploy a6f6fd1 ; dépendances déclarées modifiées par intégration : Zod ^4.5.4 → ^4.6.7, Vite ^8.2.2 → ^8.4.0, Vitest ^4.1.11 → ^4.1.12. Aucun lien causal démontré. Les tests RTL ne font pas de scan ClamAV réel ; les hooks API sont mockés.
+
+Revue des composants, mocks et assertions : dates d'édition historiques légitimes et parseur DatePicker au blur, pas de contrôle d'expiration client dans l'assistant ; les références synthétiques ne sont pas des données réelles. Deuxième phase du test de navigation utilisait le même intitulé que la première alors que le picker gère le conflit de bibliothèque 409 : titre distinct, preuve de navigation effective avant retour, sans autosave. Fixture intégration GET/PUT aligne revision et processRevision sur contrat actuel. Les scénarios longs simulent chaque caractère par userEvent.type, avec recalculs et rendus du vrai éditeur/modales ; hypothèse de coût cumulatif à confirmer. Lot exclusivement tests : fireEvent.change pour valeurs de préparation et champs des scénarios longs, maintien des clics réels userEvent, focus/blur réels des dates, attentes sur fermeture des modales et assertions supplémentaires de payload/absence d'écriture. Les scénarios dédiés clavier, validation, refus, permissions, conflits et intégrité restent inchangés. Aucun changement de délai global ou local, retries, mocks de permissions, code applicatif, dépendance, backend ou dépôt Core.
+
+Qualification exigée : lint frontend, quatre fichiers ciblés avec --maxWorkers=1, suite frontend complète avec parallélisme normal, E2E privés et ordinaires et release:check puis gates sur HEAD exact. Si timeout persistant : logs détaillés par test, exécution isolée avec même budget ; distinguer attente d'état UI et coût cumulé, ne pas multiplier les commits à l'aveugle. Pas de preuve d'exécution de ce nouveau lot à sa publication. PR #59 ouverte, provenance Core et verrou Atlas inchangés.
+
+---
+
+## PRE-BETA-003 — lot consolidé E2E M-003 et archivage (2026-12-02)
+
+Journal local communiqué : 37/40 E2E ordinaires, D-020 changement de compte réussi. Trois échecs : M-003 réimport catalogue (seconde inspection, timeout global 30 s), M-003 association après import (dernière modale, timeout global 30 s), archivage (dashboard au lieu d'onboarding). Les specs et principaux composants concernés sont identiques à la base deploy a6f6fd1 ; pas de preuve de régression directement due au dernier changement D-020. Pas de résultat RTL/Auth ou E2E privé sur b9f435e communiqué dans ce journal.
+
+Deux incohérences statiques traitées : délai global E2E 30 s alors que ClamAV est borné à 30 s par fichier (deux inspections dans le réimport) ; entrée Workspace pouvant naviguer à partir du cache en cours de rafraîchissement. Quatre scénarios M-003 à import réel : test.slow() 90 s uniquement, inspections bornées à 35 s (30 s scanner + 5 s transport), preview/commit bornés à 10 s, contrôle des réponses 201/200 et des étapes UI, sélecteur modal excluant les toasts, fermeture vérifiée. Aucune modification du scanner, de ses délais, des permissions, des assertions métier ou des retries. Archivage : après succès serveur, état de navigation identifié, liste rafraîchie au montage, attente du fetch, exclusion explicite du workspace archivé du cache transitoire ; tests RTL ciblés et E2E vérifiant statut archive 200, liste vide, accès direct 403 et écran refusé. Cause exacte des timeouts et du retour erroné à confirmer en exécution, les traces n'ont pas été transmises. Aucun changement backend ni Core distant.
+
+Qualification à obtenir sur nouveau HEAD : lint, tests Auth/Workspace et quatre fichiers frontend M-003/M-006 antérieurement en timeout, E2E M-003 + archivage ciblés, E2E privés, puis suite canonique et gates. Aucun nouveau merge, release, offre réelle, accès Atlas ou changement de provenance.
+
+---
+
+## PRE-BETA-003 — retour D-020 et gel du Core (2026-12-02)
+
+Décision explicite du propriétaire : saas-core-api en lecture seule, toutes les corrections dans FichePilot, aucun nouveau tag/release Core. AGENTS.md actualisé. PR #59 conservée, aucun changement des métadonnées de release ni de provenance avant qualification.
+
+Après synchronisation du commit b6c3477814357feff04bec8e0b2dc5ec6971f1c7, le propriétaire rapporte E2E privés 1/2 : inscription 201, login 200, preview 200, route finale /onboarding/workspace, aucune réponse recipient observée, timeout 90 s. Deux précédentes campagnes privées locales étaient vertes. Les blobs AuthGuard et LoginPage sont identiques au Core v1.3.0 ; GuestGuard identique à v1.2.1. Incohérence de code : GuestGuard ignore l'intention commerciale explicite tandis que LoginPage navigue après récupération du contexte Platform. Le correctif cible uniquement ce retour D-020 : GuestGuard redirige l'utilisateur authentifié vers la route commerciale explicite, sans attendre Platform ; LoginPage lui délègue cette navigation. Aucun changement de destination pour les autres parcours, aucune autorisation dérivée du state, aucune persistance du secret, aucun changement backend. Tests RTL avec contexte Platform absent/actif/en cours/erreur, et login réel simulé dans le guard après inscription ou compte existant. E2E conserve toutes les assertions HTTP, UI et DB ; contrôle du retour UI en parallèle des réponses attendues pour diagnostiquer plus tôt l'échec. Pas de retry ni de timeout augmenté.
+
+Qualification du nouveau commit à effectuer localement : tests Auth ciblés, campagne privée, D-020 existant et suite E2E ordinaire, puis release:check. Cinq timeouts Vitest métier antérieurs restent à diagnostiquer séparément. Aucune offre Bêta testeur réelle créée, aucune opération Atlas, aucun merge.
+
+---
+
+## PRE-BETA-003 — reprise de la qualification locale (2026-12-02)
+
+PR #59, base deploy/pre-beta-003-ovh-ready, HEAD précédent 757d96b474bb9cba3ef3a72d0d9ab957d435e148 : Core Gate 46246184541, job 141293745363, étape canonique réussie (2352 backend, 1540 frontend, 40 E2E ordinaires), étape privée 1/2 en échec sur getByRole('status') ambigu après inscription HTTP 201. Audits 141293745735 : zéro vulnérabilité signalée sur les trois lockfiles. Deployment Gate 46246184576 réussie.
+
+Le propriétaire a communiqué deux campagnes locales privées successives : après correction du locator, 2/2 mais erreur interne backend ; après utilisation du service createPlan et des cinq limites synthétiques explicites et assertion de capacité technique HTTP 200, 2/2 en 21,1 s sans UNHANDLED_ERROR dans le journal transmis. Le diff local transmis ne concerne que les deux fichiers E2E, 60 insertions/17 suppressions, diff --check sans sortie. Reproduction exacte du diff sur GitHub ; vérifier les blobs. Aucune valeur commerciale réelle décidée, aucun changement de sécurité ou de code applicatif.
+
+Qualification locale release:check communiquée : Vitest frontend 1535/1540, 358/362 fichiers ; cinq timeouts de 5000 ms dans quatre fichiers M-003/M-006 (process-sheet-workspace-page.integration, process-sheet-draft-editor, supplier-article-form-dialog, supplier-catalog-import-dialog). Aucune assertion métier échouée dans les extraits. Les quatre fichiers sont inchangés par D-020, et la précédente CI les avait réussis. Hypothèse de contention locale à vérifier par exécution ciblée avec un worker, délai et assertions inchangés, avant modification des tests. La release:check locale n'est pas validée et les étapes ultérieures ne sont pas prouvées. Le propriétaire sauvegarde ses deux modifications locales avant fast-forward ; plus aucune édition de sources locale demandée, agent seul sur branche distante. Règle formalisée dans AGENTS.md. PR existante conservée ; provenance et verrou Atlas inchangés. Aucun merge, déploiement, SMTP réel ni opération Atlas.
+
+---
+
+## PRE-BETA-003 — stabilisation de la qualification D-020 (2026-11-29)
+
+Run 46173816100 / job 141067917648 sur 7e46ab4 : 2352/2352 backend, 1540/1540 frontend, lint/build OK, 39/40 E2E ordinaires. D-020 existant échoue ligne 78 après login HTTP 200, titre de l’offre absent après retour à la route. Campagne privée non exécutée (étape suivante sautée). Audits et Deployment Gate 46173816067 réussis. Aucun artifact de trace disponible. Cause racine applicative non établie : le serveur Vite dev et la concurrence entre navigation/authentification sont des pistes, pas des faits prouvés. AuthGuard/Login/Accept sont identiques au Core 1.3.0 ; aucun patch générique produit.
+
+Lot de qualification produit : profil Playwright FichePilot étendant le profil Core intact, sert le bundle Vite compilé via preview sans HMR ; les deux modes gardent leurs bases, protections et assertions. Helper commun D-020 synchronise chaque transition avec les réponses HTTP réelles (sans attente arbitraire/retry), vérifie le contexte invitation et les droits du bénéficiaire, conserve les contrôles persistés, et produit un diagnostic borné de routes/statuts sans secrets si échec. La campagne privée s'exécute indépendamment du résultat de la gate canonique si MongoDB est prêt ; aucun échec ignoré. Résultats de ce nouveau lot non encore connus ; si la concurrence de navigation Core est confirmée sur bundle compilé, traiter comme défaut générique selon gouvernance Core. Provenance et verrou Atlas inchangés ; aucune opération externe.
+
+---
+
+## PRE-BETA-003 — première qualification Core v1.3.0 dans FichePilot (2026-11-28)
+
+PR #59, HEAD 9e444b0d9a3486530781310d641f7851314f3185 : Core Gate 46172241236 (job 141063016318) réussie : 450 fichiers backend / 2352 tests, 362 fichiers frontend / 1540 tests, 40 E2E ; lint/build/release:verify OK, 36 runners. Audit job 141063016007 : zéro vulnérabilité signalée dans chacun des trois lockfiles. Deployment Gate 46172241302 (job 141063016109) : 60/60 tests, scripts Linux syntaxiquement valides et build réussi. Aucun essai Atlas, Brevo réel v10 ou hôte Linux. Nouvelle campagne D-020 fermée préparée, non encore validée, sur base dédiée private_e2e_test, configuration Playwright distincte ; les E2E ordinaires restent ouverts. Provenance core-origin.json et verrou Atlas inchangés jusqu'à qualification définitive.
+
+---
+
+## PRE-BETA-003 — upgrade Core v1.3.0 (candidat, 2026-11-28)
+
+Core publié : v1.3.0, commit f5c465c37524148add68d5e6c15f8c9b237c254f, PR #52 et gate post-merge validées. Intégration Git avec historique sur core-update/v1.3.0, 59 fichiers non divergents et sept résolutions explicites. Les protections MongoDB/SMTP et les scripts M-001 à M-006 sont préservés. La provenance core-origin.json demeure celle du dernier Core qualifié dans le produit jusqu’à réussite des gates ; aucun déverrouillage Atlas, achat, migration ou déploiement. Qualification produit, puis mise à jour de provenance avant merge.
+
+---
+
 ## PRE-BETA-003 — contrôleur Atlas candidat (2026-11-28)
 
 Contrôleur distinct et verrouillé avant qualification, runtime commun aux six seeds, verrou atomique par _id déterministe, progression persistée, aucun rejeu ni reset. Tests hors réseau préparés, non exécutés. Voir deployment/native/BOOTSTRAP-DATABASE.md. Preuve locale préservée, Core v1.2.1 intégré inchangé. Prochaines étapes : tests locaux du lot, audit Core et index, qualification et intégration Core, D-020/gate produit avant GO préachat. Aucun accès Atlas, PR, release ou achat.

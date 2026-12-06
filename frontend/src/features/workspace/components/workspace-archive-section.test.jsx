@@ -102,6 +102,7 @@ describe('WorkspaceArchiveSection', () => {
 
     expect(await screen.findByRole('heading', { name: 'Liste des workspaces' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/workspaces');
+    expect(router.state.location.state).toEqual({ archivedWorkspaceId: workspace.id });
   });
 
   it('reste sur le workflow et affiche l’erreur si le backend refuse l’archivage', async () => {

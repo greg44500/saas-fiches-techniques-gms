@@ -64,7 +64,7 @@ const runScheduledRetentionJob = async ({
     } catch (error) {
         logger.error(
             'La maintenance de rétention a échoué.',
-            { message: error.message },
+            { code: 'JOB_FAILED' },
         );
         throw error;
     }

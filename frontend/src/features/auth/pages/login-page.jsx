@@ -6,12 +6,13 @@ import { FormField } from '@/components/forms/form-field';
 import { PasswordField } from '@/components/forms/password-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useLoginMutation } from '@/features/auth/api/auth-api';
+import { useGetRegistrationPolicyQuery, useLoginMutation } from '@/features/auth/api/auth-api';
 import { resolveAuthenticatedDestination } from '@/features/auth/lib/authenticated-destination';
 import { loginSchema } from '@/features/auth/validation/auth-schemas';
 import { CommercialInvitationProgress } from '@/features/commercial-invitation/components/commercial-invitation-progress';
 import {
   getCommercialInvitationTokenFromLocation,
+  isCommercialInvitationAuthDestination,
 } from '@/features/commercial-invitation/lib/commercial-invitation';
 import { useLazyGetCurrentPlatformContextQuery } from '@/features/platform/api/platform-current-context-api';
 
@@ -55,6 +56,9 @@ function LoginPage() {
   const location = useLocation();
   const statusMessage = getLoginStatusMessage(location);
   const commercialInvitationToken = getCommercialInvitationTokenFromLocation();
+  const { data: publicRegistrationEnabled, isError: registrationPolicyError } = useGetRegistrationPolicyQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
   const [login, { isLoading }] = useLoginMutation();
   const [getPlatformContext] = useLazyGetCurrentPlatformContextQuery();
   const {
@@ -79,6 +83,10 @@ function LoginPage() {
       });
       return;
     }
+
+    // Pour D-020 uniquement, GuestGuard possède la navigation après login.
+    // Éviter qu'une deuxième navigation concurrence le retour vers l'offre.
+    if (isCommercialInvitationAuthDestination(location)) return;
 
     let platformAccess = null;
 
@@ -149,16 +157,22 @@ function LoginPage() {
         </Button>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground">
-        Pas encore de compte ?{' '}
-        <Link
-          className="font-medium text-primary hover:underline"
-          state={commercialInvitationToken ? location.state : undefined}
-          to="/register"
-        >
-          Créer un compte
-        </Link>
-      </p>
+      {(commercialInvitationToken || (!registrationPolicyError && publicRegistrationEnabled === true)) ? (
+        <p className="text-center text-sm text-muted-foreground">
+          Pas encore de compte ?{' '}
+          <Link
+            className="font-medium text-primary hover:underline"
+            state={commercialInvitationToken ? location.state : undefined}
+            to="/register"
+          >
+            Créer un compte
+          </Link>
+        </p>
+      ) : publicRegistrationEnabled === false ? (
+        <p className="text-center text-sm text-muted-foreground">
+          La création de compte est actuellement réservée aux personnes invitées.
+        </p>
+      ) : null}
     </div>
   );
 }

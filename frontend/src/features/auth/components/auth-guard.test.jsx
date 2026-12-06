@@ -89,6 +89,38 @@ describe('AuthGuard / GuestGuard', () => {
     expect(await screen.findByRole('heading', { name: 'Workspace cible' })).toBeInTheDocument();
   });
 
+  it.each([
+    { data: null, isLoading: false, isFetching: false },
+    { data: activePlatformAccess, isLoading: false, isFetching: false },
+    { data: undefined, isLoading: true, isFetching: true },
+    { error: { status: 503 }, isLoading: false, isFetching: false },
+  ])('préserve le retour commercial explicite quel que soit le contexte Platform (%j)', async (context) => {
+    useGetCurrentPlatformContextQueryMock.mockReturnValue(context);
+
+    render(
+      <Provider store={createAuthenticatedStore()}>
+        <MemoryRouter initialEntries={[{
+          pathname: '/login',
+          state: { from: { pathname: '/commercial-invitations/accept' } },
+        }]}>
+          <Routes>
+            <Route element={<GuestGuard />}>
+              <Route path="/login" element={<h1>Connexion</h1>} />
+            </Route>
+            <Route path="/commercial-invitations/accept" element={<h1>Offre commerciale</h1>} />
+            <Route path="/workspaces" element={<h1>Workspace cible</h1>} />
+            <Route path="/platform/overview" element={<h1>Platform cible</h1>} />
+          </Routes>
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Offre commerciale' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Workspace cible' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Platform cible' })).not.toBeInTheDocument();
+    expect(useGetCurrentPlatformContextQueryMock).toHaveBeenCalledWith(undefined, { skip: true });
+  });
+
   it('redirige un membre Platform déjà authentifié depuis login vers sa première destination autorisée', async () => {
     useGetCurrentPlatformContextQueryMock.mockReturnValue({
       data: activePlatformAccess,
