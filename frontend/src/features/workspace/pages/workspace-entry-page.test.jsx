@@ -16,7 +16,7 @@ vi.mock('@/features/workspace/api/workspace-api', () => ({
 
 import { WorkspaceEntryPage } from '@/features/workspace/pages/workspace-entry-page';
 
-function renderEntry(workspaces, platformAccess = null) {
+function renderEntry(workspaces, platformAccess = null, { listState = {}, navigationState } = {}) {
   useGetCurrentPlatformContextQueryMock.mockReturnValue({
     data: platformAccess,
     isLoading: false,
@@ -27,6 +27,7 @@ function renderEntry(workspaces, platformAccess = null) {
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
+    ...listState,
   });
 
   const router = createMemoryRouter(
@@ -40,7 +41,7 @@ function renderEntry(workspaces, platformAccess = null) {
         Component: () => <h1>Dashboard cible</h1>,
       },
     ],
-    { initialEntries: ['/workspaces'] },
+    { initialEntries: [{ pathname: '/workspaces', state: navigationState }] },
   );
 
   render(<RouterProvider router={router} />);
@@ -72,6 +73,7 @@ describe('WorkspaceEntryPage', () => {
     expect(router.state.location.pathname).toBe('/platform/users');
     expect(useListWorkspacesQueryMock).toHaveBeenCalledWith(undefined, {
       skip: true,
+      refetchOnMountOrArgChange: true,
     });
   });
 
@@ -85,6 +87,40 @@ describe('WorkspaceEntryPage', () => {
     const router = renderEntry([{ id: 'workspace-1', name: 'Acme' }]);
     expect(await screen.findByRole('heading', { name: 'Dashboard cible' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/workspaces/workspace-1/dashboard');
+  });
+
+  it('attend une liste en cours de rafraîchissement sans rediriger depuis le cache', () => {
+    const router = renderEntry([{ id: 'workspace-1', name: 'Acme' }], null, {
+      listState: { isFetching: true },
+    });
+
+    expect(screen.getByText('Chargement…')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/workspaces');
+    expect(useListWorkspacesQueryMock).toHaveBeenCalledWith(undefined, {
+      skip: false,
+      refetchOnMountOrArgChange: true,
+    });
+  });
+
+  it('ne rouvre pas le dernier workspace archivé même si le cache le contient encore', async () => {
+    const router = renderEntry([{ id: 'workspace-1', name: 'Acme' }], null, {
+      navigationState: { archivedWorkspaceId: 'workspace-1' },
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Onboarding cible' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/onboarding/workspace');
+  });
+
+  it('conserve les autres workspaces après un archivage', async () => {
+    const router = renderEntry([
+      { id: 'workspace-1', name: 'Acme' },
+      { id: 'workspace-2', name: 'Beta' },
+    ], null, {
+      navigationState: { archivedWorkspaceId: 'workspace-1' },
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Dashboard cible' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/workspaces/workspace-2/dashboard');
   });
 
   it('affiche un choix explicite avec plusieurs workspaces', async () => {

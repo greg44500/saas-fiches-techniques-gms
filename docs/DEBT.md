@@ -1,3 +1,83 @@
+## PRE-BETA-003 — qualification CI de clôture (2026-12-06)
+
+La PR #60 a qualifié 502cac37 via les runs 47661468568 et 47661468574 : 4020 tests réussis (2365 backend, 1549 frontend, 41 E2E ordinaires, 2 privés, 63 natifs), zéro vulnérabilité dans les trois audits. Remédiation des dépendances et tests du dernier lot d'intégrité validés sur ce candidat ; aucune réouverture sans défaut avéré. Les états antérieurs ci-dessous sont historiques. Exception de clôture approuvée par le propriétaire : pas de campagne Windows globale redondante, CI obligatoire sur le HEAD final et après merge main. Les audits locaux sont rapportés par le propriétaire. Restent dette/contrôles production : inventaire Mongoose réel et qualification bootstrap Atlas (verrou conservé), recette SMTP Brevo v10, Linux réel, accès et droits Atlas, sauvegarde indépendante/restauration avant utilisateurs réels. Aucun changement de scope ni suppression de la preuve locale.
+
+---
+
+## PRE-BETA-003 — état de la dette sécurité et intégrité (2026-12-06)
+
+La remédiation npm de 770fb16 est qualifiée en CI : Core Gate #258 (47656008445), job d’audit 146102436416, zéro vulnérabilité dans les trois lockfiles ; Deployment Gate #7 (47656008434) verte. Les mentions d’audit bloquant ci-dessous décrivent les états antérieurs. PR #59 fusionnée par merge commit 2dccb493 vers deploy sur décision du propriétaire, arbre identique au merge testé. La qualification Windows post-sécurité reste à produire et les audits seront répétés sur le HEAD définitif. Les vulnérabilités recensées évoluent.
+
+Dernier lot : homogénéiser les profils E2E et durcir la comparaison d’index de bootstrap (voir REPRISE-CURRENT). Aucun défaut de suppression croisée observé. Tests nouveaux et qualification complète à exécuter ; ne pas assimiler les tests hors réseau à un bootstrap Atlas réel. Le gel du Core s’applique également aux corrections héritées désormais réalisées dans FichePilot. Verrou Atlas et preuve locale intacts ; aucun GO de production. Les références historiques à un Core modifiable ne gouvernent plus le développement.
+
+---
+
+## PRE-BETA-003 — dépendances de sécurité (2026-12-06)
+
+Remédiation candidate à qualifier : cross-spawn 7.0.6 → 7.1.2 et minimatch 11.0.9 → 11.0.10 dans les deux lockfiles, React Router 8.3.1 → 8.5.1 (frontend), ajout transitif @remix-run/route-pattern 0.22.1. Résolutions npm issues de l'archive temporaire du propriétaire ; conservation des 16 entrées libc Linux initiales. Qualification fonctionnelle précédente acquise sur 329b15c (CI : 3944 tests, gate native verte) ; nouvel audit et requalification complète obligatoires. Ne pas clôturer la dette sécurité avant preuve. Voir REPRISE-CURRENT.
+
+---
+
+## PRE-BETA-003 — intermittence Select M-004 et preuve navigateur (2026-12-05)
+
+Journal local 1548/1549, unique échec documenté : option Portion absente avec trigger Base de vente fermé. Cause exacte non reproduite. Contrat M-004 conservé, parcours clavier RTL et clic navigateur réel ajoutés à la qualification (voir REPRISE-CURRENT). Ne pas fermer cette dette sans répétitions ciblées et suite complète, ni supprimer les autres preuves souris/permissions. Audit CI 46938134190 encore bloquant (cross-spawn et react-router) ; corrections de dépendances non incluses faute de résolution npm vérifiée. Aucune action sur le Core ou Atlas.
+
+---
+
+## PRE-BETA-003 — RTL M-003/M-006 (2026-12-02)
+
+Dernier journal local : 1545/1549, quatre timeouts de 5000 ms, aucun échec d'assertion métier fourni. Test Article anciennement en timeout réussi cette fois. Revue des fixtures et des composants : scénario navigation avec titre distinct, révisions mockées GET/PUT cohérentes, préparation des valeurs par événement React change au lieu de frappes répétées dans les quatre fichiers concernés, focus/blur DatePicker et interactions userEvent conservés. Le délai et les règles de sécurité ne changent pas. Cause exacte des timeouts non démontrée ; tests ciblés puis suite complète requis sur nouveau HEAD. Ne pas clôturer la dette avant preuves.
+
+---
+
+## PRE-BETA-003 — E2E M-003 et archivage (2026-12-02)
+
+37/40 E2E ordinaires locaux communiqués ; D-020 changement de compte réussi. Deux expirations du budget global M-003 (30 s), une redirection d'archivage incorrecte. Les traces ne sont pas disponibles ; délai réel de chaque scan et cause exacte du retour ne sont pas établis. Lot produit : budgets ciblés selon contrat ClamAV (30 s/fichier), synchronisation HTTP/étapes UI pour quatre imports réels, protection de l'entrée Workspace contre le cache transitoire, tests RTL et E2E vérifiant archivage et interdiction d'accès. Aucun contournement antivirus, aucun retry, aucun changement de permission. Tests sur nouveau HEAD à obtenir avant clôture. Les cinq timeouts Vitest restent ouverts.
+
+---
+
+## PRE-BETA-003 — anomalie de retour D-020 (2026-12-02)
+
+Le propriétaire rapporte 1/2 E2E privés sur b6c3477 : login 200, retour /onboarding/workspace au lieu de l'offre, pas de réponse recipient, timeout 90 s. Deux autorités de navigation identifiées dans le code hérité ; correctif ciblé du retour commercial dans FichePilot, selon décision de gel Core. Tests RTL et E2E à exécuter sur le nouveau HEAD ; cause de l'intermittence et efficacité du correctif à confirmer par la qualification. Ne pas modifier le dépôt Core, les contrôles d'accès, ni les autres invitations. Cinq timeouts Vitest métier restent ouverts.
+
+---
+
+## PRE-BETA-003 — qualification locale frontend (2026-12-02)
+
+Cinq timeouts Vitest de 5000 ms signalés par le propriétaire sur release:check (1535/1540) : M-006 page intégration et éditeur (3), M-003 formulaire Article et import catalogue (2). Cause non démontrée ; suspicion de contention locale, puisque CI 46246184541 a réussi 1540/1540 sur code frontend identique. Diagnostiquer avec fichiers ciblés et concurrence réduite, puis suite complète. Ne pas augmenter arbitrairement testTimeout ni affaiblir les contrôles. D-020 privé : locator et fixture commerciale corrigés et 2/2 local communiqués ; preuve distante encore attendue sur nouveau HEAD. Garder la PR #59 ouverte jusqu'à qualification complète.
+
+---
+
+## PRE-BETA-003 — D-020 intermittent, preuve CI du 2026-11-28
+
+Core Gate 46173816100, 39/40 E2E : retour après changement de compte sans titre de l'offre ; aucune trace disponible dans les artifacts. Aucun défaut Core applicatif confirmé. Qualification produit sur bundle compilé, synchronisation HTTP explicite et journal expurgé préparés le 2026-11-29. Ne pas augmenter les retries, neutraliser les assertions ni persister le token pour contourner l'échec. Si récurrence : diagnostiquer les statuts et transitions et classifier Core/métier avant correction. Garder la PR #59 ouverte jusqu'aux deux campagnes vertes sur le SHA exact.
+
+---
+
+## PRE-BETA-003 — constats CI après upgrade Core 1.3.0 (2026-11-28)
+
+PR #59, job 141063016318 vert : 16 warnings React Hooks, erreurs RTK Query en environnement de test sur URLs relatives (préférences et abonnement), avertissement de taille des chunks Vite, dépréciation Mongoose `new` au profit de `returnDocument: 'after'`, dépréciations Node/actions v4. À qualifier et corriger par périmètre Core/métier démontré, sans affaiblir les tests ni ouvrir une nouvelle release par anticipation. Audit npm des trois lockfiles zéro signalement au job 141063016007 ; pas de garantie universelle de sécurité. Recette D-020 fermée préparée, recette SMTP Brevo v10, Linux et Atlas réel toujours à obtenir. Les tests hors réseau du bootstrap ne remplacent pas une inspection exhaustive des index et un essai réel autorisé.
+
+---
+
+## PRE-BETA-003 — Dette de préparation préachat (2026-11-22)
+
+**Production (D-005/D-007/D-013, toujours ouverte).** Le cluster Atlas bêta est **créé selon les captures du propriétaire** ; ne plus traiter sa création comme action restante. Le compte DB `gms_beta_app` est déclaré créé, mais l'état final de ses privilèges et sa connexion ne sont pas vérifiés. Aucun VPS, SMTP reçu, migration bêta, copie indépendante ou restauration prouvés.
+
+**Avant GO préachat :** domaine et SMTP, modèle de proxy/runtime, secrets et volumes, séquence de migrations/seeds/jobs, sécurité réseau, restauration MongoDB+fichiers à partir du disque externe Windows, disponibilité du poste, rétention/RPO/RTO, monitoring/RGPD, devis TTC et tests P2. **Ne pas toucher aux bases dev ni aux IP Atlas avant le provisionnement autorisé.**
+
+**Candidats Core sans correction autorisée :** absence de `trust proxy` dans `backend/app.js` alors que les rate limits utilisent `req.ip` ; `/api/health` renvoie 200 sans contrôle de dépendances ; TLS strict SMTP sur 587 si ce port s'impose. Une anomalie générique doit être reproduite et ses points d'extension étudiés, puis le propriétaire choisira explicitement entre (A) correctif Core versionné + upgrade et (B) exception temporaire GMS documentée avec dette et réconciliation. Aucun patch par anticipation. Les notes plus anciennes sont conservées pour traçabilité.
+
+---
+
+## PRE-BETA-003 — Décision d'exploitation OVHcloud et sauvegardes (2026-11-01)
+
+**Décision validée, dette d'implémentation toujours ouverte (Production / D-007 et D-013).** Pour la bêta privée : un VPS **OVHcloud** avec sa sauvegarde automatique Standard quotidienne incluse et un **second mécanisme automatique indépendant** exportant MongoDB et les fichiers persistants vers un emplacement **hors VPS**, avec conservation sur plusieurs dates. L'offre VPS-2 / 8 Go est proposée mais non commandée ; la sauvegarde OVHcloud (rétention de 24 h et disque système uniquement) ne couvre pas MongoDB Atlas externe ni un disque additionnel. Voir [PRE-BETA-003 — architecture et sauvegardes](deployment/PRE-BETA-003-DEPLOYMENT-CADRAGE.md).
+
+**À réaliser avant GO :** le stockage hors VPS **doit coûter 0 € en supplément du VPS** ; **disque externe personnel retenu comme destination** au lieu de Backblaze (option historique). Tester le transfert sécurisé vers Windows, chiffrement au repos, PC/disque disponible, contrôle d'âge et alertes ; trois copies quotidiennes proposées sans validation de rétention définitive. **Réutiliser le compte Atlas existant**, mais créer un projet et un cluster Free bêta isolés, sans toucher aux bases de développement, après validation des limites/transactions/indexes. Confirmer RPO/RTO ; tester la restauration **MongoDB + fichiers sur une cible isolée** et vérifier la cohérence des données restaurées. Ce cadrage ne prouve aucun backup existant, n'autorise aucun achat ni changement Core et ne touche aucune base de développement.
+
+---
+
 ## PRE-BETA-002 — État de D-012 / assurance qualité métier (2026-11-01)
 
 [Plan consolidé de vérification](audits/PRE-BETA-002-QUALITY-COVERAGE.md) : les E2E déjà présents couvrent M-001 à M-005, deux tests M-006 ont été préparés, et un scénario D-020 d'acceptation commerciale avec identité incorrecte a été ajouté. Les protections backend (tenant, rôles, capabilities, quotas, conflits) et les tests de rendu PDF existants sont inventoriés avant tout ajout. Cette démarche ne rouvre pas les anciennes fonctionnalités livrées.

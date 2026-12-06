@@ -14,10 +14,10 @@ const run = async () => {
 
 
 run()
-    .catch((error) => {
+    .catch(() => {
         console.error(
             'Le job de finalisation des annulations a échoué.',
-            error,
+            { code: 'JOB_FAILED' },
         );
         process.exitCode = 1;
     })

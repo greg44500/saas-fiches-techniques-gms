@@ -1,9 +1,10 @@
 import {
   E2E_FOUNDER,
   applyE2eBackendEnvironment,
+  parseE2ePreparationProfile,
 } from '../../e2e/support/environment.js';
 
-applyE2eBackendEnvironment();
+import { assertConnectedTestDatabase, inspectTestMongoTarget } from '../../backend/utils/testMongoTarget.js';
 
 /**
  * Prépare un état déterministe avant le démarrage des serveurs Playwright.
@@ -11,6 +12,9 @@ applyE2eBackendEnvironment();
  * l'application de la configuration E2E et de sa garde MongoDB.
  */
 async function prepareE2eEnvironment() {
+  const profile = parseE2ePreparationProfile(process.argv.slice(2));
+  const e2eEnvironment = applyE2eBackendEnvironment(profile);
+  const target = inspectTestMongoTarget(e2eEnvironment.MONGODB_URI, 'e2e');
   const { default: mongoose } = await import('mongoose');
   const { connectDB } = await import('../../backend/config/db.js');
   const { seedPlans } = await import('../../backend/seeds/seedPlans.js');
@@ -35,6 +39,7 @@ async function prepareE2eEnvironment() {
   await connectDB(process.env.MONGODB_URI);
 
   try {
+    assertConnectedTestDatabase(mongoose.connection, target);
     await Promise.all(
       Object.values(mongoose.connection.collections).map((collection) =>
         collection.deleteMany({}),
@@ -57,9 +62,7 @@ async function prepareE2eEnvironment() {
   }
 }
 
-prepareE2eEnvironment().catch((error) => {
-  console.error('Échec de la préparation E2E :', {
-    message: error.message,
-  });
+prepareE2eEnvironment().catch(() => {
+  console.error('Échec de la préparation E2E : vérifier la cible locale et les fixtures.');
   process.exitCode = 1;
 });

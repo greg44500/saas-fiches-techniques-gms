@@ -55,6 +55,44 @@ async function createSupplierFromUi(page, supplierName) {
   );
 }
 
+// Budget du backend : 30 s maximum par scan ClamAV réel.
+// Les quatre scénarios concernés disposent de 90 s pour le parcours complet,
+// dont deux scans dans le réimport. Aucun changement de délai antivirus.
+const IMPORT_MODAL = '[data-slot="dialog-content"][role="dialog"]';
+
+async function submitSupplierImportStep(page, dialog, resource, step, label) {
+  const isInspect = step === 'inspect';
+  const suffix = isInspect
+    ? '/' + resource + '/imports/inspect'
+    : new RegExp('/' + resource + '/imports/[^/]+/' + step + '$');
+  const button = dialog.getByRole('button', { name: label, exact: true });
+  await expect(button).toBeEnabled();
+  const [response] = await Promise.all([
+    page.waitForResponse((candidate) => {
+      const pathname = new URL(candidate.url()).pathname;
+      return candidate.request().method() === 'POST'
+        && (isInspect ? pathname.endsWith(suffix) : suffix.test(pathname));
+    }, { timeout: isInspect ? 35_000 : 10_000 }),
+    button.click(),
+  ]);
+  const payload = await response.json().catch(() => null);
+  expect(response.status(), [
+    resource + ' / ' + step + ' : HTTP ' + response.status(),
+    payload?.message ?? '',
+    isInspect && response.status() === 503
+      ? 'Vérifier ClamAV et CLAMAV_BINARY_PATH.' : '',
+  ].join(' ')).toBe(isInspect ? 201 : 200);
+  return payload;
+}
+
+async function inspectSupplierFile(page, dialog, resource, file) {
+  await expect(dialog.getByText('Aucun fichier sélectionné')).toBeVisible();
+  await dialog.getByLabel('Fichier', { exact: true }).setInputFiles(file);
+  await expect(dialog.getByText('Fichier choisi : ' + file.name, { exact: true })).toBeVisible();
+  await submitSupplierImportStep(page, dialog, resource, 'inspect', 'Analyser le fichier');
+  await expect(dialog.getByText('Associer', { exact: true }).locator('..')).toHaveAttribute('aria-current', 'step');
+}
+
 async function importCatalogFromUi(page, {
   csv,
   editionName,
@@ -68,38 +106,13 @@ async function importCatalogFromUi(page, {
     name: 'Importer un catalogue',
   }).click();
 
-  const dialog = page.getByRole('dialog');
+  const dialog = page.locator(IMPORT_MODAL);
 
-  await dialog.getByLabel('Fichier', { exact: true }).setInputFiles({
+  await inspectSupplierFile(page, dialog, 'supplier-catalogs', {
     name: 'catalogue.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(csv, 'utf8'),
   });
-  const inspectResponsePromise = page.waitForResponse((response) => (
-    response.request().method() === 'POST'
-    && response.url().includes('/supplier-catalogs/imports/inspect')
-  ));
-
-  await dialog.getByRole('button', {
-    name: 'Analyser le fichier',
-  }).click();
-
-  const inspectResponse = await inspectResponsePromise;
-  const inspectPayload = await inspectResponse.json().catch(() => null);
-
-  expect(
-    inspectResponse.status(),
-    [
-      'L’inspection du catalogue doit réussir avant la sélection du Fournisseur.',
-      'HTTP ' + inspectResponse.status() + '.',
-      inspectPayload?.message
-        ? 'Backend : ' + inspectPayload.message
-        : 'Aucun message backend exploitable.',
-      inspectResponse.status() === 503
-        ? 'Vérifier que ClamAV est exécutable et que CLAMAV_BINARY_PATH pointe vers clamscan (éventuellement chemin absolu sous Windows).'
-        : '',
-    ].join(' '),
-  ).toBe(201);
 
   await dialog.getByRole('textbox', { name: 'Rechercher un Fournisseur' }).fill(supplierName);
   await dialog.getByRole('button', { name: new RegExp('^' + supplierName + '$', 'i') }).click();
@@ -108,9 +121,7 @@ async function importCatalogFromUi(page, {
     name: 'Édition',
     exact: true,
   }).fill(editionName);
-  await dialog.getByRole('button', {
-    name: 'Prévisualiser',
-  }).click();
+  await submitSupplierImportStep(page, dialog, 'supplier-catalogs', 'preview', 'Prévisualiser');
 
   await expect(
     dialog.getByText(expectedPreview, {
@@ -118,9 +129,7 @@ async function importCatalogFromUi(page, {
     }),
   ).toBeVisible();
 
-  await dialog.getByRole('button', {
-    name: 'Confirmer l’import',
-  }).click();
+  await submitSupplierImportStep(page, dialog, 'supplier-catalogs', 'commit', 'Confirmer l’import');
 
   await expectVisibleToast(
     page,
@@ -128,6 +137,7 @@ async function importCatalogFromUi(page, {
   );
   await expect(dialog.getByText('Import terminé')).toBeVisible();
   await dialog.getByRole('button', { name: 'Fermer' }).click();
+  await expect(dialog).toBeHidden();
 }
 
 async function createNegotiatedPriceFromUi(page, {
@@ -225,6 +235,7 @@ test('M-003 autorité Application Global ouvre le Référentiel Fournisseurs', a
 });
 
 test('M-003 owner importe un catalogue privé, le réimporte sans doublon et un autre Workspace ne le voit pas', async ({ page }) => {
+  test.slow();
   const workspaceA = await provisionSupplierOwnerWorkspace();
   const workspaceB = await provisionSupplierOwnerWorkspace({
     enableImport: false,
@@ -389,6 +400,7 @@ test('M-003 un catalogue global est réutilisable depuis plusieurs Workspaces', 
 });
 
 test('M-003 owner importe une liste d’Articles sans créer de catalogue commercial', async ({ page }) => {
+  test.slow();
   const workspace = await provisionSupplierOwnerWorkspace();
   const suffix = randomUUID().replaceAll('-', '').slice(0, 8);
   const supplierName = 'Fournisseur liste E2E ' + suffix;
@@ -400,8 +412,8 @@ test('M-003 owner importe une liste d’Articles sans créer de catalogue commer
   await page.getByRole('tab', { name: /^Articles \(/ }).click();
   await page.getByRole('button', { name: 'Importer des Articles' }).click();
 
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Fichier', { exact: true }).setInputFiles({
+  const dialog = page.locator(IMPORT_MODAL);
+  await inspectSupplierFile(page, dialog, 'supplier-articles', {
     name: 'articles.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from([
@@ -410,30 +422,17 @@ test('M-003 owner importe une liste d’Articles sans créer de catalogue commer
       ';Sans reference;Bridor',
     ].join('\n'), 'utf8'),
   });
-  const inspectPromise = page.waitForResponse((response) => (
-    response.request().method() === 'POST'
-    && response.url().includes('/supplier-articles/imports/inspect')
-  ));
-  await dialog.getByRole('button', { name: 'Analyser le fichier' }).click();
-  const inspected = await inspectPromise;
-  expect(inspected.status(), 'Inspection Articles : vérifier ClamAV si HTTP 503').toBe(201);
 
   await dialog.getByRole('textbox', { name: 'Rechercher un Fournisseur' }).fill(supplierName);
   await dialog.getByRole('button', { name: new RegExp('^' + supplierName + '$', 'i') }).click();
-  await dialog.getByRole('button', { name: 'Prévisualiser' }).click();
+  await submitSupplierImportStep(page, dialog, 'supplier-articles', 'preview', 'Prévisualiser');
   await expect(dialog.getByText(reference, { exact: true })).toBeVisible();
   await expect(dialog.getByText(/1 ligne\(s\) sans référence ignorée\(s\)/)).toBeVisible();
 
-  const commitPromise = page.waitForResponse((response) => (
-    response.request().method() === 'POST'
-    && /\/supplier-articles\/imports\/[^/]+\/commit$/.test(
-      new URL(response.url()).pathname,
-    )
-  ));
-  await dialog.getByRole('button', { name: 'Confirmer l’import' }).click();
-  const committed = await commitPromise;
-  expect(committed.status()).toBe(200);
-  expect((await committed.json()).data).toEqual(expect.objectContaining({
+  const committed = await submitSupplierImportStep(
+    page, dialog, 'supplier-articles', 'commit', 'Confirmer l’import',
+  );
+  expect(committed.data).toEqual(expect.objectContaining({
     created: 1, updated: 0, skipped: 1, priced: 0,
   }));
   await expectVisibleToast(page, 'Import des Articles terminé');
@@ -466,6 +465,7 @@ test('M-003 owner importe une liste d’Articles sans créer de catalogue commer
 
 
 test('M-003 importe des prix Articles sans période saisie et les expose depuis le backend', async ({ page }) => {
+  test.slow();
   const workspace = await provisionSupplierOwnerWorkspace();
   const suffix = randomUUID().replaceAll('-', '').slice(0, 8);
   const supplierName = 'Fournisseur prix E2E ' + suffix;
@@ -476,9 +476,9 @@ test('M-003 importe des prix Articles sans période saisie et les expose depuis 
   await createSupplierFromUi(page, supplierName);
   await page.getByRole('tab', { name: /^Articles \(/ }).click();
   await page.getByRole('button', { name: 'Importer des Articles' }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = page.locator(IMPORT_MODAL);
 
-  await dialog.getByLabel('Fichier', { exact: true }).setInputFiles({
+  await inspectSupplierFile(page, dialog, 'supplier-articles', {
     name: 'tarifs.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from([
@@ -486,12 +486,6 @@ test('M-003 importe des prix Articles sans période saisie et les expose depuis 
       reference + ';Pâtes alimentaires;25.5;carton;Carton;2;5;kg',
     ].join('\n'), 'utf8'),
   });
-  const inspected = page.waitForResponse((response) => (
-    response.request().method() === 'POST'
-    && response.url().includes('/supplier-articles/imports/inspect')
-  ));
-  await dialog.getByRole('button', { name: 'Analyser le fichier' }).click();
-  expect((await inspected).status(), 'Inspection Articles : vérifier ClamAV si HTTP 503').toBe(201);
 
   await dialog.getByRole('textbox', { name: 'Rechercher un Fournisseur' }).fill(supplierName);
   await dialog.getByRole('button', { name: new RegExp('^' + supplierName + '$', 'i') }).click();
@@ -499,18 +493,12 @@ test('M-003 importe des prix Articles sans période saisie et les expose depuis 
   await expect(dialog.getByLabel('Ces prix ont une période de validité définie')).not.toBeChecked();
   await expect(dialog.getByLabel('Valable à partir du')).toHaveCount(0);
 
-  await dialog.getByRole('button', { name: 'Prévisualiser' }).click();
+  await submitSupplierImportStep(page, dialog, 'supplier-articles', 'preview', 'Prévisualiser');
   await expect(dialog.getByText(reference, { exact: true })).toBeVisible();
-  const commitPromise = page.waitForResponse((response) => (
-    response.request().method() === 'POST'
-    && /\/supplier-articles\/imports\/[^/]+\/commit$/.test(
-      new URL(response.url()).pathname,
-    )
-  ));
-  await dialog.getByRole('button', { name: 'Confirmer l’import' }).click();
-  const committed = await commitPromise;
-  expect(committed.status()).toBe(200);
-  expect((await committed.json()).data).toEqual(expect.objectContaining({
+  const committed = await submitSupplierImportStep(
+    page, dialog, 'supplier-articles', 'commit', 'Confirmer l’import',
+  );
+  expect(committed.data).toEqual(expect.objectContaining({
     created: 1, updated: 0, skipped: 0, priced: 1,
   }));
   await expectVisibleToast(page, 'Import des Articles terminé');
@@ -632,6 +620,7 @@ test('M-003 crée manuellement un Article et propose sa Référence sans quitter
 });
 
 test('M-003 associe immédiatement une Référence provisoire créée après un import Article', async ({ page }) => {
+  test.slow();
   const workspace = await provisionSupplierOwnerWorkspace({ withProductReference: false });
   const suffix = randomUUID().replaceAll('-', '').slice(0, 8);
   const supplierName = 'Fournisseur contribution E2E ' + suffix;
@@ -643,8 +632,8 @@ test('M-003 associe immédiatement une Référence provisoire créée après un 
   await createSupplierFromUi(page, supplierName);
   await page.getByRole('tab', { name: /^Articles \(/ }).click();
   await page.getByRole('button', { name: 'Importer des Articles' }).click();
-  const importDialog = page.getByRole('dialog');
-  await importDialog.getByLabel('Fichier', { exact: true }).setInputFiles({
+  const importDialog = page.locator(IMPORT_MODAL);
+  await inspectSupplierFile(page, importDialog, 'supplier-articles', {
     name: 'articles.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from([
@@ -652,15 +641,12 @@ test('M-003 associe immédiatement une Référence provisoire créée après un 
       reference + ';Croissant individuel PAI;BRIDOR',
     ].join('\n'), 'utf8'),
   });
-  const inspect = page.waitForResponse((response) => response.request().method() === 'POST'
-    && response.url().includes('/supplier-articles/imports/inspect'));
-  await importDialog.getByRole('button', { name: 'Analyser le fichier' }).click();
-  expect((await inspect).status(), 'Inspection des Articles : vérifier ClamAV').toBe(201);
+
   await importDialog.getByRole('textbox', { name: 'Rechercher un Fournisseur' }).fill(supplierName);
   await importDialog.getByRole('button', { name: new RegExp('^' + supplierName + '$', 'i') }).click();
-  await importDialog.getByRole('button', { name: 'Prévisualiser' }).click();
+  await submitSupplierImportStep(page, importDialog, 'supplier-articles', 'preview', 'Prévisualiser');
   await expect(importDialog.getByText(reference, { exact: true })).toBeVisible();
-  await importDialog.getByRole('button', { name: 'Confirmer l’import' }).click();
+  await submitSupplierImportStep(page, importDialog, 'supplier-articles', 'commit', 'Confirmer l’import');
   await expectVisibleToast(page, 'Import des Articles terminé');
   await importDialog.getByRole('button', { name: 'Fermer' }).click();
   await expect(page.locator('[data-slot="dialog-content"][role="dialog"]')).toBeHidden();
@@ -726,6 +712,7 @@ test('M-003 associe immédiatement une Référence provisoire créée après un 
     name: 'Informations sur la correction du conditionnement',
   })).toBeVisible();
   await editDialog.getByRole('button', { name: 'Annuler' }).click();
+  await expect(editDialog).toBeHidden();
 });
 
 test('M-003 : les Articles fournisseur du Dossier sont visibles sans être favoris', async ({ page }) => {

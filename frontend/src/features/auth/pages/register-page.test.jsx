@@ -33,6 +33,7 @@ const PASSWORD_POLICY = {
 };
 
 const mocks = vi.hoisted(() => ({
+  registrationPolicy: vi.fn(),
   registerAccount: vi.fn(),
   registerAccountState: { isLoading: false },
   registerRecipient: vi.fn(),
@@ -40,6 +41,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/features/auth/api/auth-api', () => ({
+  useGetRegistrationPolicyQuery: () => mocks.registrationPolicy(),
   useGetPasswordPolicyQuery: () => ({ data: PASSWORD_POLICY }),
   useRegisterMutation: () => [
     mocks.registerAccount,
@@ -94,6 +96,7 @@ async function fillRegistrationForm(user, email) {
 describe('RegisterPage commercial invitation flow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.registrationPolicy.mockReturnValue({ data: true });
     clearCommercialInvitationTokenInMemory();
     mocks.registerAccount.mockReturnValue({
       unwrap: vi.fn().mockResolvedValue({}),
@@ -191,5 +194,32 @@ describe('RegisterPage commercial invitation flow', () => {
       });
     });
     expect(mocks.registerRecipient).not.toHaveBeenCalled();
+  });
+});
+
+describe('RegisterPage inscription publique désactivée', () => {
+  beforeEach(() => {
+    clearCommercialInvitationTokenInMemory();
+    vi.clearAllMocks();
+    mocks.registrationPolicy.mockReturnValue({ data: false });
+  });
+
+  it('ne présente aucun formulaire en accès direct', () => {
+    renderRegister();
+    expect(screen.getByText('Les inscriptions sont actuellement réservées aux personnes invitées.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Créer mon compte' })).not.toBeInTheDocument();
+    expect(mocks.registerAccount).not.toHaveBeenCalled();
+  });
+
+  it('conserve le formulaire commercial lié à une invitation', () => {
+    setCommercialInvitationTokenInMemory(TOKEN);
+    renderRegister();
+    expect(screen.getByRole('button', { name: 'Créer mon compte' })).toBeInTheDocument();
+  });
+
+  it('ne propose pas le formulaire si la politique est indisponible', () => {
+    mocks.registrationPolicy.mockReturnValue({ isError: true });
+    renderRegister();
+    expect(screen.queryByRole('button', { name: 'Créer mon compte' })).not.toBeInTheDocument();
   });
 });

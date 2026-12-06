@@ -1120,3 +1120,79 @@ e2e/
 ```
 
 doit vérifier si `OPERATIONS.md` doit être mis à jour dans le même lot.
+
+
+## Profil réseau natif et isolation SMTP (chantier PRE-BETA-003, non livré)
+
+`HTTP_BIND_HOST` est une adresse IP facultative. Son absence préserve
+le comportement historique d'écoute. `HTTP_TRUST_PROXY` vaut `none` par
+défaut ; le mode explicite `loopback` exige une écoute sur 127.0.0.1 ou ::1.
+Ce profil est prévu pour un seul proxy HTTP local qui écrase les en-têtes
+X-Forwarded-For, X-Forwarded-Host et X-Forwarded-Proto. Le port interne ne
+doit pas être accessible depuis le réseau ; ne jamais activer une confiance
+globale. Les autres topologies nécessitent une conception spécifique.
+
+Vitest impose un SMTP local fictif et NODE_ENV=test indépendamment du .env
+de développement ; Zod refuse un hôte SMTP non local en mode test.
+Playwright conserve son SMTP local dédié. La recette d'un fournisseur réel
+se fait séparément en développement, avec des destinataires maîtrisés.
+
+Critères de qualification : tests de validation des variables, IP et
+limitation des requêtes derrière le proxy, vérification réelle du frontal,
+tests backend/frontend/E2E et gate. Aucune preuve de réussite n'est
+revendiquée avant exécution. Référence : https://expressjs.com/en/guide/behind-proxies/
+
+
+## Cycle de vie et readiness (PRE-BETA-003, branche de travail)
+
+Le GET /api/health reste le liveness historique. GET /api/health/ready
+renvoie 200 { status: "ready" } si la connexion MongoDB est établie et
+le ping sans écriture réussit (timeout driver 1500 ms) ; 503
+{ status: "unavailable" } dans les autres cas, notamment à l'arrêt.
+Aucun détail du driver n'est renvoyé. Les contrôles SMTP, ClamAV, stockage
+et initialisation des index ne sont pas couverts par cette sonde.
+
+SIGINT et SIGTERM déclenchent un arrêt idempotent : refuser la readiness,
+cesser d'accepter de nouvelles connexions HTTP, attendre la fermeture HTTP
+puis déconnecter MongoDB. Délai maximal 25 s ; au-delà, sortie non nulle.
+Un superviseur systemd doit laisser une marge (TimeoutStopSec=30s ou plus).
+Les erreurs de démarrage et de fermeture sont journalisées sans texte brut
+du driver. Les logs métier et maintenance restent à auditer séparément.
+Tests préparés, aucune exécution revendiquée.
+
+La maintenance temporaire de démarrage journalise uniquement les compteurs
+et un code système issu d'une liste fermée. Les chemins, noms de fichiers et
+messages bruts restent hors des journaux. Le résultat interne de la maintenance
+reste inchangé ; ne pas le journaliser en bloc.
+
+## Inscription publique configurable (PRE-BETA-003, branche de travail)
+
+PUBLIC_REGISTRATION_ENABLED vaut true par défaut pour préserver le contrat existant ; false bloque POST /api/auth/register avant validation et création de compte (403). Les routes d'invitation restent soumises à leurs propres contrôles, sans contournement du service d'inscription. Recette intégrée invitations, autres surfaces de création de compte et présentation frontend à qualifier avant bêta. Aucun test exécuté ici.
+
+La politique d'inscription n'est pas une propriété de Linux, Caddy ou systemd. Le frontend la lit dynamiquement via GET /api/auth/registration-policy ; changer la variable d'environnement puis redémarrer l'API suffit, sous réserve de la recette complète et des contrats d'invitation. Pas de reconstruction Vite exigée par ce réglage.
+
+
+## Isolation des tests et comparaison des index (PRE-BETA-003, branche de travail)
+
+Vitest et E2E utilisent le profil strict partagé backend/utils/testMongoTarget.js : URI mongodb://127.0.0.1:port/base, replicaSet=rs0 et connexion directe (sans découverte de pairs). Bases integration *_test hors e2e/bootstrap ; E2E *_e2e_test hors bootstrap. URI SRV, hôtes distants, noms ambigus, options non prévues et doublons refusés. Le garde vérifie aussi la base, l'hôte, le port et les options de la connexion effective avant nettoyage ; aucun changement des cibles CI existantes. Le chemin ClamAV E2E peut être fourni explicitement sous Windows. Les commandes de test doivent utiliser une base dédiée ; ne pas modifier .env dev. Le profil ne garantit pas que le port local ne soit pas un tunnel vers un serveur distant : l'opérateur doit utiliser le rs0 local réel.
+
+Les deux migrations additives d'index opérationnels partagent une comparaison stricte : ordre des clés, filtre partiel, unicité, sparse, hidden, collation et options incompatibles (dont TTL). Un nom attendu incompatible ou des clés identiques aux options incompatibles sans index équivalent imposent une revue ; aucun drop automatique. Les index équivalents sous un autre nom restent acceptés pour préserver les installations existantes. Les tests sont préparés, non exécutés ; les contrôles ne remplacent pas la comparaison des index effectifs de FichePilot après intégration. Aucune migration ni suppression exécutée.
+
+
+### Qualification complémentaire PRE-BETA-003 (branche de travail)
+
+Le connecteur MongoDB générique applique aussi le profil local de tests lorsque NODE_ENV=test ; les wrappers de bootstrap produit dédiés conservent leurs propres gardes. Vitest sépare les chemins de stockage des fichiers et de quarantaine de ceux du développement et d'E2E. Les erreurs internes HTTP ne journalisent plus de message brut ni d'objet Error ; les réponses HTTP opérationnelles conservent leur contrat. Une erreur HTTP après écoute déclenche le drainage et la sortie non nulle. Qualification par la Core Gate requise.
+
+Les erreurs des cinq jobs de maintenance et de leurs points d'entrée autonomes sont journalisées avec le code JOB_FAILED, sans message brut ni objet Error. Les résultats fonctionnels et la propagation des erreurs aux ordonnanceurs sont conservés. Aucun job, purge ou migration n'est exécuté par cette revue ; l'activation d'un scheduler de production reste distincte et non autorisée à ce stade.
+
+Pour la qualification de PRE-BETA-003, le workflow Core Gate comprend un job indépendant Dependency audit (high/critical) sur les trois lockfiles. Les audits npm ne modifient pas les dépendances ; les seuils high/critical déterminent le statut de ce job, tandis que les rapports permettent aussi de revoir les autres sévérités. La gate canonique garde sa commande et s'exécute indépendamment. Un résultat rouge (y compris indisponibilité du registre) doit être analysé avant publication ; aucun changement de ruleset distant n'est effectué ici.
+
+
+### PRE-BETA-003 — résolution de dépendances après la première campagne
+
+La campagne PR 52 (08bff63) a signalé 20 vulnérabilités backend, dont 1 critique et 9 élevées, 13 frontend dont 5 élevées, 0 E2E. Deux tests backend doivent être alignés avec les contrats déjà modifiés (mock registrationPolicy et journal UNHANDLED_ERROR). La qualification frontend/E2E reste non exécutée sur cette campagne car la gate s'arrête sur le backend. Le job temporaire Prepare security dependency candidate résout une proposition de manifests/lockfiles avec npm, sur un runner en lecture seule, scripts de lifecycle désactivés, sans --force, sans publication, sans commit automatique. Nodemailer 9 vers 10 constitue une évolution majeure de dépendance à qualifier explicitement. La proposition ne constitue pas une correction tant que le patch et les audits n'ont pas été revus, intégrés puis vérifiés avec la gate canonique. Supprimer le job temporaire lors de l'intégration du patch. Les rapports d'audit du commit restent distincts de ceux de la proposition.
+
+
+### PRE-BETA-003 — campagne de qualification et intégration des lockfiles (2026-11-28)
+
+La Core Gate du commit 413f5a5 a validé 1720 tests backend, 871 frontend, 7 E2E, lint, build et métadonnées. La campagne e529e5a a validé la gate ainsi que la résolution npm temporaire (run 46167895379, job 141049432290), avec zéro vulnérabilité signalée sur les lockfiles candidats backend et frontend. L'audit des anciens lockfiles restait rouge. Le patch exact est intégré après contrôle des contextes et identifiants de blobs Git, cohérence manifestes/lockfiles et sources npm. Seules les métadonnées de version du Core sont ensuite alignées sur la cible 1.3.0. Le job temporaire est retiré ; les deux contrôles permanents doivent être réexécutés sur le nouveau HEAD. Les audits candidats ne prouvent ni la compatibilité runtime ni l'absence universelle de vulnérabilités. Nodemailer 10 doit être qualifié par un échange SMTP local réel et par une recette fournisseur dans le produit ; ne pas utiliser de secrets réels en CI. Les notes de release restent préparatoires. Aucun tag, merge, migration distante ou déploiement n'est réalisé par ce lot.

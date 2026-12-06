@@ -4,7 +4,7 @@ import { registerUser } from '../../backend/modules/auth/services/registerUser.s
 import {
   createCommercialInvitation,
 } from '../../backend/modules/commercialInvitation/commercialInvitation.service.js';
-import { Plan } from '../../backend/modules/plan/plan.model.js';
+import { createPlan } from '../../backend/modules/plan/plan.service.js';
 import { User } from '../../backend/modules/users/user.model.js';
 import { withE2eDatabase } from './dossier-fixtures.js';
 import { E2E_PASSWORD } from './auth.js';
@@ -12,13 +12,13 @@ import { E2E_FOUNDER } from './environment.js';
 
 /**
  * Crée une offre privée et une invitation D-020 réelles dans la base E2E.
- * Le bénéficiaire possède une identité Auth mais aucun Workspace : il
- * peut ainsi accepter sans réimplémenter le provisioning du Core.
+ * Le bénéficiaire peut être un nouveau compte ou un compte existant sans
+ * Workspace. Le service métier reste la seule source du token.
  *
  * Le token brut reste en mémoire dans le processus Playwright ; seuls son
  * hash et le snapshot de l'offre sont persistés par le service existant.
  */
-async function provisionExistingRecipientCommercialInvitation() {
+async function provisionCommercialInvitation({ existingRecipient = false, now = new Date() } = {}) {
   return withE2eDatabase(async () => {
     const suffix = randomUUID().replaceAll('-', '').slice(0, 12);
     const identity = {
@@ -27,7 +27,7 @@ async function provisionExistingRecipientCommercialInvitation() {
       email: 'beneficiaire.d020.' + suffix + '@example.test',
       password: E2E_PASSWORD,
     };
-    await registerUser(identity);
+    if (existingRecipient) await registerUser(identity);
 
     const founder = await User.findOne({
       emailCanonical: E2E_FOUNDER.email,
@@ -37,21 +37,31 @@ async function provisionExistingRecipientCommercialInvitation() {
       throw new Error('Fondateur E2E absent : exécuter test:prepare');
     }
 
-    const plan = await Plan.create({
-      name: 'Accès privé E2E ' + suffix,
-      description: 'Plan synthétique réservé aux tests commerciaux.',
-      status: 'active',
-      isPublic: false,
-      systemRole: null,
-      trialEnabled: false,
-      trialDurationDays: null,
-      currency: 'EUR',
-      priceMonthlyExclTaxMinor: 0,
-      priceYearlyExclTaxMinor: 0,
-      features: ['team_management', 'supplier_catalog_import'],
-      limits: { members: 3 },
-      createdBy: founder._id,
-      updatedBy: founder._id,
+    const plan = await createPlan({
+      planData: {
+        name: 'Accès privé E2E ' + suffix,
+        description: 'Plan synthétique réservé aux tests commerciaux.',
+        status: 'active',
+        isPublic: false,
+        systemRole: null,
+        trialEnabled: false,
+        trialDurationDays: null,
+        currency: 'EUR',
+        priceMonthlyExclTaxMinor: 0,
+        priceYearlyExclTaxMinor: 0,
+        features: [
+          'team_management',
+          'supplier_catalog_import',
+        ],
+        limits: {
+          members: 3,
+          storage_bytes: 100 * 1024 * 1024,
+          file_uploads_monthly: 10,
+          technical_sheets: 10,
+          technical_sheet_exports_monthly: 10,
+        },
+      },
+      actorId: founder._id,
     });
 
     const workspaceName = 'Workspace privé D-020 ' + suffix;
@@ -62,6 +72,7 @@ async function provisionExistingRecipientCommercialInvitation() {
       billingInterval: 'none',
       reason: 'Validation non-régression PRE-BETA-002',
       actorId: founder._id,
+      now,
     });
 
     return {
@@ -74,4 +85,7 @@ async function provisionExistingRecipientCommercialInvitation() {
   });
 }
 
-export { provisionExistingRecipientCommercialInvitation };
+const provisionExistingRecipientCommercialInvitation = () =>
+  provisionCommercialInvitation({ existingRecipient: true });
+
+export { provisionCommercialInvitation, provisionExistingRecipientCommercialInvitation };

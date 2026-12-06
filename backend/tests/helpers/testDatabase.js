@@ -1,28 +1,25 @@
 import mongoose from 'mongoose';
 
 import { env } from '../../config/env.js';
+import { assertConnectedTestDatabase, inspectTestMongoTarget } from '../../utils/testMongoTarget.js';
 
-const assertTestDatabase = () => {
-    if (!env.MONGODB_URI.includes('_test')) {
-        throw new Error(
-            'Sécurité tests : MONGODB_URI doit pointer vers une base explicitement dédiée aux tests.',
-        );
-    }
+const getTarget = () => {
+    if (env.NODE_ENV !== 'test') throw new Error('Sécurité MongoDB tests : NODE_ENV=test requis.');
+    return inspectTestMongoTarget(env.MONGODB_URI, 'integration');
 };
 
 const connectTestDatabase = async () => {
-    assertTestDatabase();
-
+    const target = getTarget();
     if (mongoose.connection.readyState === 0) {
-        await mongoose.connect(env.MONGODB_URI, {
-            serverSelectionTimeoutMS: 5000,
-        });
+        await mongoose.connect(target.uri, { serverSelectionTimeoutMS: 5000 });
     }
+    assertConnectedTestDatabase(mongoose.connection, target);
 };
 
 const clearTestDatabase = async () => {
+    // Check again immediately before every destructive cleanup.
+    assertConnectedTestDatabase(mongoose.connection, getTarget());
     const collections = mongoose.connection.collections;
-
     for (const collection of Object.values(collections)) {
         await collection.deleteMany({});
     }
@@ -34,8 +31,4 @@ const disconnectTestDatabase = async () => {
     }
 };
 
-export {
-    clearTestDatabase,
-    connectTestDatabase,
-    disconnectTestDatabase,
-};
+export { clearTestDatabase, connectTestDatabase, disconnectTestDatabase };

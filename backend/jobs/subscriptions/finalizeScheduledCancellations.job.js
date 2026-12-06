@@ -42,7 +42,7 @@ const runFinalizeScheduledCancellationsJob = async ({
         return result;
     } catch (error) {
         logger.error('La finalisation des annulations de souscriptions a échoué.', {
-            message: error.message,
+            code: 'JOB_FAILED',
         });
         throw error;
     }

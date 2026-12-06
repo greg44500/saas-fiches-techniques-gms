@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   beforeEach,
@@ -222,17 +222,38 @@ describe('TechnicalSheetCreateDialog', () => {
     await user.type(screen.getByLabelText('Quantité produite'), '10');
     await user.clear(screen.getByLabelText('Portions / pièce'));
     await user.type(screen.getByLabelText('Portions / pièce'), '8');
-    await user.click(screen.getByRole('combobox', { name: 'Base de vente' }));
-    await user.click(screen.getByRole('option', { name: 'Portion' }));
+    // Le parcours métier doit rester vérifiable sans dépendre de la
+    // géométrie souris simulée par jsdom. Le clic réel est couvert en E2E M-004.
+    const saleBasis = screen.getByRole('combobox', { name: 'Base de vente' });
+    expect(saleBasis).toHaveTextContent('Pièce');
+    await user.tab();
+    expect(saleBasis).toHaveFocus();
+    await user.keyboard('{Enter}');
+    const portion = await screen.findByRole('option', { name: 'Portion' });
+    expect(saleBasis).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{End}');
+    await waitFor(() => expect(portion).toHaveFocus());
+    await user.keyboard('{Enter}');
+    await waitFor(() => {
+      expect(saleBasis).toHaveAttribute('aria-expanded', 'false');
+      expect(saleBasis).toHaveTextContent('Portion');
+    });
+    expect(screen.getByLabelText('Portions / pièce')).toHaveValue('8');
+    expect(mocks.createSheet).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: '10 %' }));
     await user.click(screen.getByRole('button', { name: 'Créer', exact: true }));
 
+    expect(mocks.createSheet).toHaveBeenCalledTimes(1);
     expect(mocks.createSheet).toHaveBeenCalledWith(
       expect.objectContaining({
+        workspaceId: 'workspace-1',
+        dossierId: 'dossier-1',
+        name: 'Quiche',
         productionQuantity: '10',
         productionUnit: 'UNIT',
         portionsPerProductionUnit: '8',
         saleBasis: 'PORTION',
+        vatRateBasisPoints: 1000,
       }),
     );
   });

@@ -255,6 +255,63 @@ async function validateCurrentDraft(page, {
   ).toHaveCount(0);
 }
 
+test('M-004 sélection souris de la base Portion et création persistée', async ({ page }) => {
+  const context = await provisionTechnicalSheetWorkspace();
+  await loginWithIdentity(page, context.identity);
+  await page.goto(context.dossierATechnicalSheetsUrl);
+
+  await expect(page.getByRole('heading', { name: 'Fiches techniques' })).toBeVisible();
+  await page.getByRole('button', { name: 'Créer', exact: true }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Créer une Fiche technique' });
+  const saleBasis = dialog.getByRole('combobox', { name: 'Base de vente' });
+  await dialog.getByLabel('Nom').fill('Fiche M004 Vente à la portion');
+  await dialog.getByLabel('Quantité produite').fill('10');
+  await dialog.getByLabel('Portions / pièce').fill('8');
+  await expect(saleBasis).toHaveText('Pièce');
+
+  await saleBasis.click();
+  const portion = page.getByRole('option', { name: 'Portion', exact: true });
+  await expect(portion).toBeVisible();
+  await expect(saleBasis).toHaveAttribute('aria-expanded', 'true');
+  await portion.click();
+  await expect(saleBasis).toHaveAttribute('aria-expanded', 'false');
+  await expect(saleBasis).toHaveText('Portion');
+  await expect(dialog.getByLabel('Portions / pièce')).toHaveValue('8');
+  await dialog.getByRole('button', { name: '10 %' }).click();
+
+  const createdResponse = page.waitForResponse((response) =>
+    response.request().method() === 'POST'
+    && new URL(response.url()).pathname === '/api' + context.dossierATechnicalSheetsUrl);
+  await dialog.getByRole('button', { name: 'Créer', exact: true }).click();
+
+  const response = await createdResponse;
+  expect(response.status()).toBe(201);
+  expect(response.request().postDataJSON()).toMatchObject({
+    productionQuantity: '10',
+    productionUnit: 'UNIT',
+    portionsPerProductionUnit: '8',
+    saleBasis: 'PORTION',
+    vatRateBasisPoints: 1000,
+  });
+  const result = await response.json();
+  expect(result.data.sheet).toMatchObject({
+    workspaceId: context.workspaceId,
+    dossierId: context.dossierA.id,
+    name: 'Fiche M004 Vente à la portion',
+  });
+  expect(result.data.draft).toMatchObject({
+    productionQuantity: '10',
+    productionUnit: 'UNIT',
+    portionsPerProductionUnit: '8',
+    saleBasis: 'PORTION',
+    vatRateBasisPoints: 1000,
+  });
+  expect(String(result.data.draft.totalPortions)).toBe('80');
+  await expect(page.getByRole('heading', { name: 'Fiche M004 Vente à la portion' })).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+});
+
 test('M-004 un Prix repère global valorise sans fournisseur puis le Prix Workspace devient prioritaire', async ({ page }) => {
   const context =
     await provisionGlobalPriceTechnicalSheetWorkspace();

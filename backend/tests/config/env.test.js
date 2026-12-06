@@ -20,7 +20,7 @@ const createValidEnvironment = (overrides = {}) => ({
     REFRESH_TOKEN_EXPIRES_IN_DAYS: '7',
     PASSWORD_RESET_TOKEN_EXPIRES_IN_MINUTES: '15',
     WORKSPACE_OWNERSHIP_TRANSFER_AUTHORIZATION_TTL_HOURS: '24',
-    SMTP_HOST: 'smtp.test.local',
+    SMTP_HOST: '127.0.0.1',
     SMTP_PORT: '587',
     SMTP_SECURE: 'false',
     SMTP_USER: 'smtp-user',
@@ -41,6 +41,58 @@ const createValidEnvironment = (overrides = {}) => ({
 });
 
 describe('validateEnvironment', () => {
+    it('conserve l’inscription publique par défaut et valide le mode privé explicite', () => {
+        expect(validateEnvironment(createValidEnvironment()).data.PUBLIC_REGISTRATION_ENABLED).toBe(true);
+        expect(validateEnvironment(createValidEnvironment({ PUBLIC_REGISTRATION_ENABLED: 'false' })).data.PUBLIC_REGISTRATION_ENABLED).toBe(false);
+        expect(validateEnvironment(createValidEnvironment({ PUBLIC_REGISTRATION_ENABLED: 'yes' })).success).toBe(false);
+    });
+
+    it('ne fait confiance à aucun proxy par défaut', () => {
+        const result = validateEnvironment(createValidEnvironment());
+        expect(result.success).toBe(true);
+        expect(result.data.HTTP_TRUST_PROXY).toBe('none');
+        expect(result.data.HTTP_BIND_HOST).toBeUndefined();
+    });
+
+    it.each(['127.0.0.1', '::1'])('accepte le proxy local avec écoute %s', (host) => {
+        const result = validateEnvironment(createValidEnvironment({
+            HTTP_TRUST_PROXY: 'loopback',
+            HTTP_BIND_HOST: host,
+        }));
+        expect(result.success).toBe(true);
+    });
+
+    it.each([undefined, '0.0.0.0', '::', '192.0.2.1'])(
+        'refuse le proxy local sans écoute loopback : %s',
+        (host) => {
+            const result = validateEnvironment(createValidEnvironment({
+                HTTP_TRUST_PROXY: 'loopback',
+                HTTP_BIND_HOST: host,
+            }));
+            expect(result.success).toBe(false);
+        },
+    );
+
+    it('refuse une confiance globale et un hostname comme interface', () => {
+        expect(validateEnvironment(createValidEnvironment({
+            HTTP_TRUST_PROXY: 'true',
+        })).success).toBe(false);
+        expect(validateEnvironment(createValidEnvironment({
+            HTTP_BIND_HOST: 'localhost',
+        })).success).toBe(false);
+    });
+
+    it('refuse SMTP externe dans les tests mais le conserve en développement', () => {
+        const smtpHost = 'smtp-relay.example.com';
+        expect(validateEnvironment(createValidEnvironment({
+            SMTP_HOST: smtpHost,
+        })).success).toBe(false);
+        expect(validateEnvironment(createValidEnvironment({
+            NODE_ENV: 'development',
+            SMTP_HOST: smtpHost,
+        })).success).toBe(true);
+    });
+
     it('désactive le bypass E2E lorsque le flag est absent', () => {
         const result = validateEnvironment(
             createValidEnvironment(),

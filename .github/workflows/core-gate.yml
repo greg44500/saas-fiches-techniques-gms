@@ -112,6 +112,7 @@ jobs:
           # A disposable container would discard the diagnostic evidence on early exit.
 
       - name: Start MongoDB replica set
+        id: mongo
         run: |
           set -euo pipefail
 
@@ -180,6 +181,10 @@ jobs:
       - name: Run canonical Core gate
         run: npm run release:check
 
+      - name: Qualify FichePilot private beta (D-020)
+        if: ${{ !cancelled() && steps.mongo.outcome == 'success' }}
+        run: npm --prefix e2e run test:private-beta
+
       - name: MongoDB diagnostics on failure
         if: failure()
         run: |
@@ -198,3 +203,31 @@ jobs:
           if docker container inspect saas-core-mongo >/dev/null 2>&1; then
             docker rm -f saas-core-mongo
           fi
+
+  dependency-audit:
+    name: Dependency audit (high/critical)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        id: setup
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Independent evidence: do not prevent the canonical test job from running.
+      # npm audit reads the lockfiles; it does not change dependencies.
+      - name: Audit backend lockfile
+        if: always() && steps.setup.outcome == 'success'
+        run: npm audit --audit-level=high
+
+      - name: Audit frontend lockfile
+        if: always() && steps.setup.outcome == 'success'
+        run: npm --prefix frontend audit --audit-level=high
+
+      - name: Audit E2E lockfile
+        if: always() && steps.setup.outcome == 'success'
+        run: npm --prefix e2e audit --audit-level=high

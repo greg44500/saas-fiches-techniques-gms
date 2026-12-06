@@ -68,7 +68,7 @@ describe('runFinalizeScheduledCancellationsJob', () => {
 
         expect(logger.error).toHaveBeenCalledWith(
             'La finalisation des annulations de souscriptions a échoué.',
-            { message: 'database unavailable' },
+            { code: 'JOB_FAILED' },
         );
     });
 

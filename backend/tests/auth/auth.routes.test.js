@@ -50,6 +50,17 @@ vi.mock('../../utils/jwt.js', () => ({
 }));
 
 
+describe('GET /api/auth/registration-policy', () => {
+    it('expose le réglage public sans secret et sans cache HTTP', async () => {
+        const response = await request(app).get('/api/auth/registration-policy');
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({
+            status: 'success', data: { publicRegistrationEnabled: true },
+        });
+        expect(response.headers['cache-control']).toBe('no-store');
+    });
+});
+
 describe('GET /api/auth/password-policy', () => {
     it('expose la représentation publique de la politique canonique', async () => {
         const response = await request(app)

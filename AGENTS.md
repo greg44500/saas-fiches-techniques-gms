@@ -76,36 +76,13 @@ Ne pas créer une fonctionnalité uniquement pour compléter une checklist ou un
 
 ---
 
-## 4. Frontière Core / métier
+## 4. Frontière Core / métier — gel du dépôt Core (décision du propriétaire, 2026-12-02)
 
-Avant toute évolution, classer le besoin :
+Le dépôt `greg44500/saas-core-api` est une référence en lecture seule. Ne jamais y créer de branche, commit, PR, tag ou release, ni modifier ses paramètres. FichePilot est l'unique dépôt de développement. Cette décision remplace la remontée obligatoire des correctifs génériques vers le Core.
 
-```text
-générique et réutilisable par plusieurs SaaS
-→ candidat Core
+Distinguer code hérité générique et métier pour préserver l'architecture. Les correctifs du code hérité sont autorisés dans FichePilot lorsque nécessaires : périmètre minimal, contrats et protections conservés, tests de non-régression, divergence documentée. Ne pas engager de refonte sans cadrage explicite. Utiliser les points d'extension existants lorsqu'ils conviennent.
 
-spécifique à saas-fiches-techniques-gms
-→ module métier produit
-```
-
-Ne jamais corriger silencieusement un besoin générique directement dans le produit.
-
-Si une évolution générique est nécessaire :
-
-1. la traiter dans `saas-core-api` ;
-2. la tester ;
-3. la versionner ;
-4. publier une nouvelle version Core ;
-5. l'intégrer ensuite dans le produit via une branche `core-update/vX.Y.Z`.
-
-Utiliser les points d'extension du Core avant de modifier ses fondations.
-
-Les références principales sont notamment :
-
-```text
-docs/derived-saas/DERIVED-SAAS.md
-docs/derived-saas/EXTENSION-POINTS.md
-```
+Conserver l'historique Git et la provenance exacte du Core réellement intégré. Les documents Core restent des références historiques ; la présente décision gouverne les interventions futures.
 
 ---
 
@@ -407,7 +384,19 @@ Rester strictement dans le périmètre validé.
 
 ---
 
+## 14.1. Développement distant et qualification locale
+
+Méthode validée par le propriétaire du produit : la branche distante de travail est la référence de développement. L'agent réalise les modifications de code, tests et documentation sur cette branche ; le propriétaire synchronise son dépôt local par fast-forward, exécute les tests et la recette visuelle, puis transmet les résultats et le SHA testé. Ne pas demander au propriétaire d'éditer les sources pour corriger un échec, sauf accord explicite et exceptionnel.
+
+Avant chaque synchronisation, vérifier branche, état de travail, HEAD local/distant et absence de divergence. Préserver toute modification locale (stash ou sauvegarde contrôlée, sans destruction) avant retour à une référence commune ; ne jamais appliquer aveuglément un stash sur un correctif distant équivalent. Aucun force-push, reset destructif, commit sur main ou mélange de développements local/distant. Les modifications de code sont regroupées par lot cohérent. Pour les futurs lots, qualification locale avant ouverture de PR ; conserver les PR déjà ouvertes et leurs gates obligatoires. Ne pas neutraliser la CI ou ses protections pour éviter un run. La qualification GitHub finale doit porter sur le HEAD exact candidat au merge.
+
+En cas d'échec, distinguer défaut applicatif, contrat/fixture de test, environnement et contention de ressources ; reproduire de façon ciblée avant une modification. Ne pas masquer les échecs par retries, skips ou augmentation arbitraire des délais. Pour un timeout Vitest, commencer par isoler les fichiers et réduire la concurrence sans changer les assertions ni le délai. Tout résultat local communiqué par le propriétaire est identifié comme tel, et ne vaut pas preuve de la gate GitHub. Aucun merge ni changement de provenance Core avant les validations requises.
+
+---
+
 ## 15. Upgrades Core
+
+Le gel du 2026-12-02 interdit toute évolution du dépôt Core. Terminer l'intégration déjà engagée de v1.3.0 dans FichePilot ; les procédures ci-dessous sont conservées comme référence historique, sans autorisation de nouvel upgrade ou de release Core.
 
 Les remotes de référence sont :
 
@@ -556,7 +545,7 @@ Produit
 Production
 ```
 
-Une dette générique Core ne doit pas être implémentée directement dans le produit.
+Depuis le gel du Core du 2026-12-02, une dette touchant le code hérité est traitée uniquement dans FichePilot, dans un périmètre minimal documenté et testé.
 
 Une dette différée ne doit pas être implémentée sans activation réelle de sa condition ou décision explicite de replanification.
 

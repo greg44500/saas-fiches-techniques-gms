@@ -71,7 +71,7 @@ describe('runPurgeDeletedFilesJob', () => {
 
         expect(logger.error).toHaveBeenCalledWith(
             'La maintenance de purge des fichiers a échoué.',
-            { message: 'purge failed' },
+            { code: 'JOB_FAILED' },
         );
     });
 });

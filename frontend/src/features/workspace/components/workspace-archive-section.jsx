@@ -50,7 +50,10 @@ function WorkspaceArchiveSection({ workspace }) {
         confirmationName,
       }).unwrap();
 
-      navigate('/workspaces', { replace: true });
+      navigate('/workspaces', {
+        replace: true,
+        state: { archivedWorkspaceId: workspace.id },
+      });
     } catch (error) {
       setError('root.server', {
         type: 'server',

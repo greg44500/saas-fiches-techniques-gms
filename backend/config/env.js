@@ -1,5 +1,7 @@
 import 'dotenv/config';
+import { isIP } from 'node:net';
 import { z } from 'zod';
+import { inspectTestMongoTarget } from '../utils/testMongoTarget.js';
 import { FILE_STORAGE_PROVIDER } from '../constants/file.constants.js';
 
 const PRODUCTION_PLACEHOLDER_VALUES = new Set([
@@ -14,15 +16,12 @@ const isKnownPlaceholder = (value) => (
     && PRODUCTION_PLACEHOLDER_VALUES.has(value.trim())
 );
 
-const getMongoDatabaseName = (mongodbUri) => {
+const isSafeE2eMongoUri = (uri) => {
     try {
-        const parsedUri = new URL(mongodbUri);
-
-        return decodeURIComponent(
-            parsedUri.pathname.replace(/^\//, ''),
-        );
+        inspectTestMongoTarget(uri, 'e2e');
+        return true;
     } catch {
-        return '';
+        return false;
     }
 };
 
@@ -33,6 +32,15 @@ const envSchema = z.object({
         .default('development'),
 
     PORT: z.coerce.number().int().min(1).max(65535).default(5000),
+    // Omission preserves the existing listening behavior for derived SaaS.
+    HTTP_BIND_HOST: z.string().trim().refine(
+        (value) => isIP(value) !== 0,
+        'HTTP_BIND_HOST doit être une adresse IP',
+    ).optional(),
+    HTTP_TRUST_PROXY: z.enum(['none', 'loopback']).default('none'),
+    PUBLIC_REGISTRATION_ENABLED: z.enum(['true', 'false']).default('true')
+        .transform((value) => value === 'true'),
+
     CLIENT_URL: z
         .url({
             protocol: /^https?$/,
@@ -206,6 +214,26 @@ const envSchema = z.object({
         .default('false')
         .transform((value) => value === 'true'),
 }).superRefine((config, context) => {
+    // The native reverse proxy must be the only externally reachable ingress.
+    if (config.HTTP_TRUST_PROXY === 'loopback'
+        && !['127.0.0.1', '::1'].includes(config.HTTP_BIND_HOST)) {
+        context.addIssue({
+            code: 'custom',
+            path: ['HTTP_BIND_HOST'],
+            message: 'Le proxy loopback exige une écoute locale explicite',
+        });
+    }
+
+    // Automated tests must never reach a real external SMTP provider.
+    if (config.NODE_ENV === 'test'
+        && !['localhost', '127.0.0.1', '::1'].includes(config.SMTP_HOST)) {
+        context.addIssue({
+            code: 'custom',
+            path: ['SMTP_HOST'],
+            message: 'SMTP_HOST doit rester local en environnement de test',
+        });
+    }
+
     if (config.E2E_BYPASS_RATE_LIMITS) {
         if (config.NODE_ENV !== 'test') {
             context.addIssue({
@@ -216,12 +244,12 @@ const envSchema = z.object({
             });
         }
 
-        if (!getMongoDatabaseName(config.MONGODB_URI).endsWith('_e2e_test')) {
+        if (!isSafeE2eMongoUri(config.MONGODB_URI)) {
             context.addIssue({
                 code: 'custom',
                 path: ['E2E_BYPASS_RATE_LIMITS'],
                 message:
-                    'E2E_BYPASS_RATE_LIMITS exige une base MongoDB se terminant par _e2e_test',
+                    'E2E_BYPASS_RATE_LIMITS exige une base MongoDB locale dédiée _e2e_test',
             });
         }
     }

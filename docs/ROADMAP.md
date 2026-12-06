@@ -1,3 +1,129 @@
+## PRE-BETA-003 — bascule vers la préparation OVH (2026-12-06)
+
+PR #60 ouverte ; qualification CI de 502cac37 acquise (Core Gate 47661468568, Deployment Gate 47661468574, 4020 tests réussis et trois audits sans vulnérabilité). Provenance v1.3.0 actualisée dans le lot documentaire de clôture, version produit inchangée. Sur décision du propriétaire, pas de répétition manuelle des campagnes locales ; gates du HEAD final et post-main requises, merge commit pour préserver l'historique, nettoyage des branches après preuve d'ascendance et alignement local ff-only. Conserver le stash historique. Ne pas rouvrir les modules métier ou le Core gelé. Préparation Atlas préalable effectuée selon captures et confirmations du propriétaire ; connexion réelle non qualifiée. Finaliser P0–P2, recette SMTP Brevo v10 et procédure bootstrap verrouillée, GO préachat explicite, installation native et première connexion fictive, sauvegarde/restauration avant ouverture privée. Voir REPRISE-CURRENT et plan d'exécution.
+
+---
+
+## PRE-BETA-003 — ordre de clôture actualisé (2026-12-06)
+
+PR #59 fusionnée sur décision du propriétaire vers deploy/pre-beta-003-ovh-ready (2dccb493), après Core Gate #258 et Deployment Gate #7 vertes sur le même arbre. Core v1.3.0 déjà intégré dans l’ascendance, gelé en écriture. Ne pas rouvrir M-001 à M-006 ni D-020. Finir et qualifier sur deploy le lot d’intégrité (profils E2E, index), finaliser la provenance exacte et requalifier son HEAD. Préparer P0–P2 sans frais, recette Brevo Nodemailer v10 locale contrôlée, packaging natif, limites Linux/Atlas explicites. PR deploy → main par merge commit après qualification locale, gates PR et post-main ; ensuite nettoyage des branches effectivement fusionnées avec preuves d’ancêtres et absence de travaux locaux, alignement local main par ff-only. Pas de suppression anticipée, force-push ou reset. GO préachat distinct, puis P3/P4 VPS/DNS/HTTPS, Atlas lecture seule et bootstrap seulement après qualification/autorisation. Première connexion fictive avant activation des sauvegardes indépendantes ; restauration prouvée avant vrais pilotes. Voir REPRISE-CURRENT et plan d’exécution.
+
+---
+
+## PRE-BETA-003 — qualification upgrade en cours (2026-11-29)
+
+Core v1.3.0 publié, ascendance intégrée dans FichePilot via 9e444b0, PR #59. Première gate complète verte (3932 tests applicatifs) et 60 tests natifs ; campagne suivante sur 7e46ab4 échoue sur un E2E D-020 historique, backend/frontend/audits et Deployment Gate verts, mode privé non exécuté. Lot consolidé de stabilisation : E2E FichePilot sur bundle compilé, preuve HTTP/navigation D-020 sans secret et campagne fermée indépendante. Attendre les résultats réels ; provenance après qualification, puis merge par commit, jamais squash/rebase. Aucun changement Core, Atlas ou main.
+
+---
+
+## PRE-BETA-003 — contrôleur Atlas candidat (2026-11-28)
+
+Contrôleur distinct et verrouillé avant qualification, runtime commun aux six seeds, verrou atomique par _id déterministe, progression persistée, aucun rejeu ni reset. Tests hors réseau préparés, non exécutés. Voir deployment/native/BOOTSTRAP-DATABASE.md. Preuve locale préservée, Core v1.2.1 intégré inchangé. Prochaines étapes : tests locaux du lot, audit Core et index, qualification et intégration Core, D-020/gate produit avant GO préachat. Aucun accès Atlas, PR, release ou achat.
+
+---
+
+## PRE-BETA-003 — première répétition MongoDB vierge validée (2026-11-28)
+
+Preuve locale communiquée par le propriétaire : campagne de tests natifs déclarée conforme (résumé chiffré non transmis) ; mongosh sur rs0 [direct: primary], base fichepilot_bootstrap_test, marqueur unique status=complete, startedAt 2026-11-28T15:37:38.555Z, completedAt 2026-11-28T15:37:45.523Z (6,968 s). La tentative suivante a été refusée au contrôle de cible car la base contient déjà des collections ; aucune réinitialisation autorisée. Comptages communiqués : User=1, AuthIdentity=1, PlatformRole=5, PlatformTeamMember=1, ApplicationGlobalRole=1, ApplicationGlobalMember=1, Plan=1, ProductCategory=16, CanonicalProduct=381, ProductVariety=0, ProductCharacteristic=10, ProductVariant=488, IndicativePrice=362, Workspace=0, Subscription=0, TechnicalSheet=0, ProcessSheet=0. Les volumes V9 (y compris zéro variété) concordent exactement avec le corpus versionné au SHA 7fff5e763869872eb6461336afae62c392a25924. Le marqueur confirme que le contrôleur a franchi ses propres vérifications ; il ne remplace pas une inspection indépendante de tous les index. Aucune connexion Atlas, recette Linux, connexion Fondateur, onboarding ou gate globale démontrée. Conserver cette base comme preuve, sans reset. Prochain lot : contrôleur Atlas et contrôles de sécurité/reprise, recette d'onboarding après intégration Core ; pas de données locales copiées. Core intégré v1.2.1 inchangé.
+
+---
+
+## PRE-BETA-003 — inscriptions sur invitation validées (2026-11-28)
+
+Décision explicite du propriétaire : pendant la bêta, uniquement les utilisateurs invités ; bloquer l'inscription spontanée. Aucun nouveau profil ou rôle. Modèle natif false, préflight accepte les booléens explicites (séparation de l'exploitation et de l'infrastructure), GO bêta exige false. Le Core en branche `hardening/pre-beta-003-runtime` au SHA `9d9ba40f338c47424d8c1bc51f19c6a8e0e3ac21` expose la politique publique à l'UI, conserve le parcours commercial avec token et teste la route réelle fermée ; tests non exécutés. D-020 exclut la baseline Free publique ; le Fondateur configurera une offre non publique selon conditions métier à valider, après bootstrap et avant invitations. Corpus V9 : 16 catégories et 381 produits ; V3 : 362 prix définis (fichiers, pas DB). Aucune nouvelle offre inventée. Répétition locale précédente toujours non confirmée ; Core intégré v1.2.1 inchangé. Aucun accès Atlas, achat, PR ou merge.
+
+---
+
+## PRE-BETA-003 — contrat de premier déploiement et répétition locale (2026-11-28)
+
+Décision du propriétaire : un seul Fondateur Super administrateur au départ, seeds système, référentiel global V9 et prix V3, aucune donnée client/workspace importée. Invitations commerciales après recette et sauvegarde/restauration. Core en branche `hardening/pre-beta-003-runtime`, HEAD `7a2723ddef5af460dd5710ac40ecf69f3f4ca4b2` : garde HTTP de l'inscription publique configurable ; profil natif impose false, UI et parcours complets restent à qualifier. Le bootstrap local `bootstrap-rehearsal.mjs` cible exclusivement fichepilot_bootstrap_test sur rs0, refuse toute collection préexistante et conserve un marqueur. Tests préparés, exécution locale non prouvée ; aucun Atlas, achat ou migration historique exécutés. Campagnes publication/classification/inventaire précédentes encore non confirmées. Core intégré inchangé.
+
+---
+
+## PRE-BETA-003 — classification du bootstrap MongoDB vierge (2026-11-28)
+
+Les 36 runners et sept seeds sont classés dans deployment/native/bootstrap-classification.json ; analyse et limites dans BOOTSTRAP-DATABASE.md. Le plan candidat distingue index de schéma, index opérationnels additifs, reprises historiques et seeds canoniques. Aucun script d'écriture n'est lancé. Tests de cohérence préparés ; les tests de publication du lot précédent n'ont pas été confirmés. Prochain bloc : inventaire exhaustif des modèles/index et répétition sur base locale dédiée _bootstrap_test avant toute initialisation Atlas. Core intégré inchangé, aucun achat ni PR.
+
+---
+
+## PRE-BETA-003 — livraison Linux native et rollback de code (2026-11-28)
+
+Le propriétaire a confirmé la conformité de la campagne locale des tests natifs (packaging, préflight, contrôle hôte ; test POSIX prévu ignoré sous Windows). Résumé détaillé du terminal non transmis : ne pas inventer de résultat Linux. Le lot ajoute bootstrap-layout.sh, stage-release.sh, publish-release.sh, release-control.mjs, tests d'activation et le guide deployment/native/INSTALLATION.md. Livraison par SHA complet approuvé, compilation sans root et sans secrets, publication root séparée, pointeur unique frontend/backend, verrou, arrêt des deux services, readiness avant retour du trafic, rollback de code explicite uniquement si base compatible. Pas de migrations, seed, purge ou sauvegarde lancés. Les scripts et nouveaux tests ne sont pas encore validés par le propriétaire ; essais système Linux à prévoir. Prochain lot : qualification d'une base Atlas vierge, 36 migrations et seeds/index. Core durci toujours en branche, aucune release ni PR intermédiaire.
+
+---
+
+## PRE-BETA-003 — préflight natif et contrôle de l'hôte (2026-11-28)
+
+Sur la branche produit : préflight natif hors réseau, garde de démarrage systemd, sonde de stockage limitée à des fichiers de contrôle temporaires et scan bénin ClamAV avec seuil proposé de fraîcheur des signatures (2 jours). Le nom de base proposé fichepilot_beta est désormais vérifié explicitement par ce profil ; confirmer avant création. Les tests natifs supplémentaires sont préparés, non exécutés par le propriétaire. Linux, signatures, DNS, Atlas et SMTP distant restent non validés. Pas d'achat, d'initialisation DB ou de purge. Prochaine étape : installation/release/rollback natifs, puis qualification des migrations/seeds.
+
+Core : réduction des journaux de maintenance des temporaires aux compteurs et codes système autorisés, sans chemins, noms de fichiers ni erreurs brutes. Tests associés non exécutés ; HEAD de la branche Core `33f142166537183746ec60b2e92e497d496ff2ad`, version intégrée inchangée.
+
+---
+
+## PRE-BETA-003 — structure native validée, fiabilité runtime en branche (2026-11-28)
+
+Preuve locale communiquée par le propriétaire : **4/4 tests structurels du packaging natif réussis**, en complément des 19/19 précédents (23 tests au total sur deux exécutions). Aucun essai Linux réel, aucune gate globale nouvelle et aucun déploiement distant. La gate de déploiement dédiée est réorientée vers les tests hors réseau du packaging natif et le build frontend, sans Docker Compose. La Core Gate peut toujours utiliser un conteneur MongoDB éphémère pour ses tests CI ; ce n'est pas le mode de déploiement de FichePilot.
+
+Core `hardening/pre-beta-003-runtime` : HEAD `3148fa6b048842e749b12942766990e53e53b07d`, ajoute le cycle de vie HTTP/MongoDB (SIGINT/SIGTERM, délai maximal 25 s, journaux de démarrage/arrêt sans erreur brute) et la sonde `GET /api/health/ready` (MongoDB ping borné, 503 en cas d'échec ou arrêt), sans modifier le contrat de liveness `GET /api/health`. Tests ciblés préparés mais non exécutés. Pas de PR ni de nouvelle release Core ; le produit référence toujours Core v1.2.1. Prochain bloc : durcir le préflight natif, la procédure de stockage/ClamAV et les journaux, puis qualifier les migrations/seeds de base vierge. Aucun achat ou seed autorisé.
+
+---
+
+## PRE-BETA-003 — validation locale et choix Linux natif (2026-11-28)
+
+Décision explicite du propriétaire : installation native Linux sans Docker (Caddy, Node 24, systemd, ClamAV). Les fichiers Compose historiques sont conservés à titre de référence et ne sont plus le chemin de mise en service. Le modèle natif dans `deployment/native/` est une première proposition versionnée, non validée sur Linux.
+
+Preuves fournies par le propriétaire le 2026-11-28 : Brevo SMTP 465/TLS connecté et authentifié, mail réel de réinitialisation reçu, mot de passe modifié et compte récupéré ; diagnostic local rs0 sur `saas_fiches_techniques_gms_dev` réussi ; 19 tests Node de déploiement sur 19 réussis (0 échec) ; plan de lecture de 36 migrations généré sans exécution. Ce plan ne prouve ni leur nécessité sur une base vierge ni les droits Atlas. Aucun test global, accès Atlas, achat ou déploiement distant nouveau n'est revendiqué.
+
+Le chantier est consolidé dans le même projet ChatGPT : branche Core `hardening/pre-beta-003-runtime` (premier bloc réseau/SMTP, HEAD `5f2da06b09c4147b485d0b7875794823c635b278` à cette date), branche produit `deploy/pre-beta-003-ovh-ready`. Aucune PR ni release Core intermédiaire ; poursuivre audit et tests puis une seule release Core si nécessaire et intégration explicite dans le produit. `core-origin.json` reste inchangé jusqu'à l'intégration réelle. Pas de correctif générique silencieux dans le produit.
+
+Avant achat : finir l'audit runtime, qualification tests SMTP, health/readiness, arrêt propre, stockage/antivirus, config production, initialisation Atlas vierge, procédure Linux, tests et gates. Les sauvegardes indépendantes restent reportées après première connexion technique fictive, avant vraie bêta. Pas de migrations, seeds ou tâches destructives à ce stade.
+
+---
+
+## PRE-BETA-003 — contrôle MongoDB en lecture seule ajouté (2026-11-28)
+
+Lot cohérent sur `deploy/pre-beta-003-ovh-ready` : script `deployment/mongo-verify.mjs` et tests pour distinguer `rs0` local et Atlas bêta, refuser une mauvaise cible/une base de tests, puis contrôler ping, topologie et lecture transactionnelle avortée **sans écriture ni index**. Tests Node isolés préparés ; leur exécution sous Node 24 par l'utilisateur et la gate de déploiement restent à confirmer. Aucun accès Atlas réel ni migration/seed réalisé. Guide : `deployment/README.md`.
+
+**Arbitrage infrastructure maintenu ouvert :** installation Linux native Node 24 + Caddy + systemd recommandée sous réserve de validation ; le packaging Docker existant est conservé tant que ce choix n'est pas formellement arrêté. `trust proxy` / `req.ip` et liaison réseau du serveur relèvent d'une revue et éventuelle évolution Core versionnée avant la première connexion externe ; aucun patch Core dans le produit. Brevo attend toujours une preuve d'envoi et de réception.
+
+## PRE-BETA-003 — séquencement validé du premier déploiement technique (2026-11-28)
+
+**Avant achat :** (1) créer/vérifier le compte Brevo Free et l'activation de SMTP transactionnel ; (2) valider localement le profil production et les cookies ; (3) soumettre à arbitrage la correction générique Core `trust proxy`/rate limits, la tester et l'intégrer sans patch Core clandestin ; (4) exécuter tests Node, Docker, Vite, lint, E2E locaux et gates ; (5) réaliser la PR cohérente de déploiement. **Après GO d'achat** : commander OVHcloud VPS et `fichepilot.fr`, configurer DNS/HTTPS, Atlas/SMTP, initialisations vérifiées, puis **première connexion avec données fictives seulement**.
+
+**Décision de report :** pas de sauvegarde indépendante ni de purge planifiée au premier déploiement technique. Ce report n'autorise aucune ouverture de bêta réelle ; sauvegarde indépendante vérifiée et restauration réussie restent un critère avant données importantes et invitation des 2–3 pilotes. Scripts préparés mais non exécutés. Les anciens passages qui placent les backups AVANT la simple première connexion décrivent le plan historique antérieur ; ils restent valables AVANT ouverture de bêta.
+
+---
+
+## PRE-BETA-003 — réalisation technique P2, état du 2026-11-28
+
+Sur une branche d'infrastructure dédiée `deploy/pre-beta-003-ovh-ready`, préparatifs concrets versionnés sans dépenses : Caddy/Compose, Node 24, Vite compilé, montage de volumes, ClamAV/freshclam, profil Brevo SMTP 465 TLS, préflight production, lectures migrations, jobs et sauvegarde chiffrée avec collecte Windows. Les commandes et conditions de mise en route sont dans `deployment/README.md`. **Travaux non validés en exécution** : Node24, Docker, gate, tests de restauration, SMTP réel, Atlas et DNS. `fichepilot.fr` est choisi mais pas déclaré acquis. Le point générique Core `trust proxy`/IP doit être tranché et testé AVANT connexion des pilotes. P3 achat OVH reste après approbation explicite ; ne pas changer `main`.
+
+---
+
+## PRE-BETA-003 — Priorité préachat (actualisation du 2026-11-22)
+
+**Ordre retenu :** finaliser P0 (décisions et exigences), qualifier P1 (analyse Core/Produit), préparer et tester P2 sur une branche d'infrastructure distincte **avant** tout achat de VPS. Une seule PR documentaire sera ouverte après validation des arbitrages ; le lot d'infrastructure aura sa propre PR. P3 et les frais d'hébergement restent subordonnés à un GO préachat explicite.
+
+**État réconcilié :** GitHub produit `main` = `1e47178`, Core intégré `v1.2.1` = `42beaff6`, gate post-fusion PRE-BETA-002 réussie. Cluster Atlas Free **déjà créé par le propriétaire**, projet `saas-fiches-techniques-gms-beta`, cluster `gms-beta` AWS Paris ; Network Access vide à la dernière capture, droits et connexion `gms_beta_app` non vérifiés techniquement. Bêta : **2–3 pilotes au total, Super administrateur inclus** ; copie indépendante sur disque externe personnel Windows. Ne pas recréer Atlas, ne pas exécuter de migrations distantes.
+
+**Nom de domaine retenu (décision propriétaire du 2026-11-22) :** `fichepilot.fr`. Ce choix ne prouve ni sa disponibilité, ni son achat, ni le contrôle de ses DNS ; ces vérifications précèdent tout provisionnement ou envoi transactionnel. Le sous-domaine `app.fichepilot.fr` est uniquement une proposition d'adresse publique.
+
+**Ouvert :** acquisition/vérification DNS de `fichepilot.fr`, relais SMTP/expéditeur, reverse proxy Caddy ou Nginx, runtime Compose ou natif, budget TTC, disponibilité du PC/disque, fréquence et rétention des copies, RPO/RTO, recette et déploiement. L'arbitrage sur une modification générique du Core reste différé **au cas par cas**. Voir [plan PRE-BETA-003](deployment/PRE-BETA-003-PLAN-EXECUTION.md). Les notes datées ci-dessous demeurent historiques.
+
+---
+
+## PRE-BETA-003 — Cadrage du déploiement de la bêta privée (2026-11-01, proposition)
+
+La PR [#58](https://github.com/greg44500/saas-fiches-techniques-gms/pull/58) (PRE-BETA-002) est fusionnée sur `main` au commit `1e47178`. La Core Gate #250 de PR était verte ; le résultat du contrôle post-fusion doit être suivi séparément. Les vérifications visuelles PDF et la recette opérationnelle restent distinctes des E2E.
+
+**Décision d'architecture validée le 2026-11-01 :** VPS **OVHcloud** pour la bêta privée, avec **sauvegarde automatique Standard quotidienne incluse** et **second mécanisme automatique** de sauvegarde de MongoDB + fichiers applicatifs vers un stockage **indépendant du VPS**, en conservant plusieurs points de restauration datés. **À arbitrer :** modèle exact (VPS-2 / 8 Go proposé), commande, prix réel, région, destination des copies, fréquence/rétention exactes, RPO/RTO et restauration éprouvée. **Contrainte confirmée : aucune dépense supplémentaire pour le stockage des copies hors VPS.** **Destination de principe retenue : disque externe personnel déjà disponible**, copie sécurisée depuis l'environnement OVHcloud/MongoDB, chiffrement, 3 copies quotidiennes proposées (non encore arrêtées), alerte d'échec et restauration isolée. L'automatisation dépend de la disponibilité du PC et du disque. **Atlas : réutiliser le compte existant, avec nouveau projet et cluster Free séparés des bases de développement** sous réserve des limites et essais. Backblaze est remplacé comme priorité. Les autres services restent gratuits dans la mesure du possible. Aucun achat ni déploiement effectué. [Plan de reprise et arbitrages](deployment/PRE-BETA-003-DEPLOYMENT-CADRAGE.md).
+
+**Cadrage SMTP inclus avant tout provisionnement :** [choix du relais, domaine/DNS, chiffrement, essais de réception et gestion des échecs](deployment/PRE-BETA-003-SMTP-CADRAGE.md). Candidat Brevo Free (300 emails/jour), sans engagement du fournisseur avant vérification du domaine. [Ordre d'exécution détaillé P0–P7](deployment/PRE-BETA-003-PLAN-EXECUTION.md) : décisions restantes → audit Core/Produit → infrastructure versionnée → provisionnement autorisé → Mongo/ClamAV/SMTP → backups/restauration → recette → bêta privée. Le SMTP et les sauvegardes sont des conditions préalables au GO, et non des fonctionnalités à improviser lors de la mise en ligne.
+
+**Lot actif de cadrage uniquement :** [PRE-BETA-003 — Architecture et prérequis du déploiement](deployment/PRE-BETA-003-DEPLOYMENT-CADRAGE.md) sur `docs/pre-beta-003-deployment-cadrage`. Le **choix de principe du fournisseur VPS OVHcloud et du double dispositif de sauvegarde est validé**, mais aucune infrastructure, commande, secret ou migration de production n'est créée ou exécutée. Les prochaines étapes sont l'arbitrage de l'hébergement, de MongoDB, des sauvegardes, de ClamAV, du SMTP et des paramètres réseau/sessions ; seulement ensuite l'implémentation reproductible et la recette.
+
+---
+
 ## PRE-BETA-002 — Consolidation QA métier pré-bêta (2026-11-01, état de branche)
 
 **Décision courante :** PRE-BETA-002 couvre la non-régression critique **M-001 à M-006 et D-020**, et non deux seuls tests E2E M-006. [Matrice, scénarios et critères de clôture](audits/PRE-BETA-002-QUALITY-COVERAGE.md). Conserver **une seule branche et une seule PR produit** pour les contrôles cohérents, sans modification du Core, des données de développement ni de l'infrastructure.

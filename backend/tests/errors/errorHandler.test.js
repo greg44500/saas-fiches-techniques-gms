@@ -59,9 +59,10 @@ describe("errorHandler", () => {
             {
                 requestId: null,
                 name: "Error",
-                message: "Erreur technique",
+                code: "UNHANDLED_ERROR",
             },
         );
+        expect(JSON.stringify(consoleErrorSpy.mock.calls)).not.toContain("Erreur technique");
         expect(next).not.toHaveBeenCalled();
 
         consoleErrorSpy.mockRestore(); // Restaure la fonction console.error originale après le test
