@@ -1,3 +1,9 @@
+## PRE-BETA-003 — ordre de clôture actualisé (2026-12-06)
+
+PR #59 fusionnée sur décision du propriétaire vers deploy/pre-beta-003-ovh-ready (2dccb493), après Core Gate #258 et Deployment Gate #7 vertes sur le même arbre. Core v1.3.0 déjà intégré dans l’ascendance, gelé en écriture. Ne pas rouvrir M-001 à M-006 ni D-020. Finir et qualifier sur deploy le lot d’intégrité (profils E2E, index), finaliser la provenance exacte et requalifier son HEAD. Préparer P0–P2 sans frais, recette Brevo Nodemailer v10 locale contrôlée, packaging natif, limites Linux/Atlas explicites. PR deploy → main par merge commit après qualification locale, gates PR et post-main ; ensuite nettoyage des branches effectivement fusionnées avec preuves d’ancêtres et absence de travaux locaux, alignement local main par ff-only. Pas de suppression anticipée, force-push ou reset. GO préachat distinct, puis P3/P4 VPS/DNS/HTTPS, Atlas lecture seule et bootstrap seulement après qualification/autorisation. Première connexion fictive avant activation des sauvegardes indépendantes ; restauration prouvée avant vrais pilotes. Voir REPRISE-CURRENT et plan d’exécution.
+
+---
+
 ## PRE-BETA-003 — qualification upgrade en cours (2026-11-29)
 
 Core v1.3.0 publié, ascendance intégrée dans FichePilot via 9e444b0, PR #59. Première gate complète verte (3932 tests applicatifs) et 60 tests natifs ; campagne suivante sur 7e46ab4 échoue sur un E2E D-020 historique, backend/frontend/audits et Deployment Gate verts, mode privé non exécuté. Lot consolidé de stabilisation : E2E FichePilot sur bundle compilé, preuve HTTP/navigation D-020 sans secret et campagne fermée indépendante. Attendre les résultats réels ; provenance après qualification, puis merge par commit, jamais squash/rebase. Aucun changement Core, Atlas ou main.

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REHEARSAL_DB, REHEARSAL_URI, assertRehearsalTarget, assertVirginCollections,
-    assertInitialCounts, hasSchemaIndex } from './bootstrap-contract.mjs';
+    assertInitialCounts, hasSchemaIndex, assertSupportedSchemaIndexDefinition } from './bootstrap-contract.mjs';
 
 test('seule la cible locale exacte et une confirmation explicite sont admises', () => {
     const args = ['--confirm-local-bootstrap'];
@@ -41,4 +41,51 @@ test('compare ordre des clés, unicité, nom, filtre partiel et TTL', () => {
     }
     assert.equal(hasSchemaIndex([{ key: { expiresAt: 1 }, expireAfterSeconds: 60 }],
         { expiresAt: 1 }, { expireAfterSeconds: 0 }), false);
+});
+
+test('accepte les métadonnées serveur, les valeurs booléennes par défaut et la collation simple', () => {
+    const key = { workspace: 1, createdAt: -1 };
+    const options = { name: 'scope', background: true };
+    const actual = { key, name: 'scope', v: 2, ns: 'example.items',
+        unique: false, sparse: false, hidden: false, prepareUnique: false, collation: { locale: 'simple' } };
+    assert.doesNotThrow(() => assertSupportedSchemaIndexDefinition(key, options));
+    assert.equal(hasSchemaIndex([actual], key, options), true);
+    assert.equal(hasSchemaIndex([{ key, name: 'scope' }], key, { ...options, collation: { locale: 'simple' } }), true);
+    assert.equal(hasSchemaIndex([{ key, name: 'scope', hidden: true }], key, { ...options, hidden: true }), true);
+});
+
+test('refuse les états transitoires, les contraintes inattendues et options non prises en charge', () => {
+    const key = { workspace: 1, kind: 1 };
+    const options = { name: 'scope' };
+    const actual = { key, name: 'scope' };
+    for (const patch of [
+        { hidden: true }, { prepareUnique: true }, { unique: true }, { sparse: true },
+        { unique: 'false' }, { expireAfterSeconds: 0 },
+        { partialFilterExpression: { active: true } }, { collation: { locale: 'fr', strength: 2 } },
+        { collation: { locale: 'simple', strength: 2 } }, { wildcardProjection: { field: 1 } },
+        { weights: { kind: 1 } }, { storageEngine: {} }, { clustered: true },
+    ]) {
+        assert.equal(hasSchemaIndex([{ ...actual, ...patch }], key, options), false);
+    }
+    for (const patch of [
+        { prepareUnique: true }, { collation: { locale: 'fr' } },
+        { unknown: true }, { sparse: 'false' }, { expireAfterSeconds: -1 },
+    ]) {
+        assert.throws(() => assertSupportedSchemaIndexDefinition(key, { ...options, ...patch }));
+        assert.equal(hasSchemaIndex([{ ...actual, ...patch }], key, { ...options, ...patch }), false);
+    }
+    assert.throws(() => assertSupportedSchemaIndexDefinition({ field: 'text' }, {}));
+    assert.equal(hasSchemaIndex([{ key: { field: 'text' } }], { field: 'text' }, {}), false);
+});
+
+test('préserve les contraintes légitimes unique, sparse, TTL et filtres partiels', () => {
+    for (const [key, options] of [
+        [{ email: 1 }, { unique: true, sparse: true }],
+        [{ expiresAt: 1 }, { expireAfterSeconds: 0 }],
+        [{ workspace: 1, key: -1 }, { unique: true, partialFilterExpression: { status: { $in: ['active', 'suspended'] } } }],
+    ]) {
+        assert.doesNotThrow(() => assertSupportedSchemaIndexDefinition(key, options));
+        assert.equal(hasSchemaIndex([{ key, ...options }], key, options), true);
+        assert.equal(hasSchemaIndex([{ key }], key, options), false);
+    }
 });

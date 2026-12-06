@@ -1,12 +1,10 @@
 import {
   E2E_FOUNDER,
   applyE2eBackendEnvironment,
+  parseE2ePreparationProfile,
 } from '../../e2e/support/environment.js';
 
 import { assertConnectedTestDatabase, inspectTestMongoTarget } from '../../backend/utils/testMongoTarget.js';
-
-const e2eEnvironment = applyE2eBackendEnvironment();
-const target = inspectTestMongoTarget(e2eEnvironment.MONGODB_URI, 'e2e');
 
 /**
  * Prépare un état déterministe avant le démarrage des serveurs Playwright.
@@ -14,6 +12,9 @@ const target = inspectTestMongoTarget(e2eEnvironment.MONGODB_URI, 'e2e');
  * l'application de la configuration E2E et de sa garde MongoDB.
  */
 async function prepareE2eEnvironment() {
+  const profile = parseE2ePreparationProfile(process.argv.slice(2));
+  const e2eEnvironment = applyE2eBackendEnvironment(profile);
+  const target = inspectTestMongoTarget(e2eEnvironment.MONGODB_URI, 'e2e');
   const { default: mongoose } = await import('mongoose');
   const { connectDB } = await import('../../backend/config/db.js');
   const { seedPlans } = await import('../../backend/seeds/seedPlans.js');

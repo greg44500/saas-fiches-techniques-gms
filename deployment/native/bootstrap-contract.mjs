@@ -37,11 +37,45 @@ export function assertInitialCounts(counts, expected) {
     }
 }
 
+// FichePilot currently declares only ascending/descending B-tree schema
+// indexes. Unsupported options require an explicit new contract, not an
+// optimistic equivalence or an automatic change to an existing index.
+const schemaOptions = new Set(['name', 'background', 'unique', 'sparse', 'hidden',
+    'prepareUnique', 'expireAfterSeconds', 'partialFilterExpression', 'collation']);
+const actualOptions = new Set([...schemaOptions, 'key', 'v', 'ns']);
+const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const booleanOption = (value) => value === undefined || typeof value === 'boolean';
+const simpleCollation = (value) => value === undefined || isDeepStrictEqual(value, { locale: 'simple' });
+const btreeKey = (key) => object(key) && Object.keys(key).length > 0
+    && Object.values(key).every((direction) => direction === 1 || direction === -1);
+
+function supportedOptions(options, allowed) {
+    return object(options) && Object.keys(options).every((name) => allowed.has(name))
+        && (options.name === undefined || (typeof options.name === 'string' && options.name.length > 0))
+        && ['background', 'unique', 'sparse', 'hidden', 'prepareUnique'].every((name) => booleanOption(options[name]))
+        // prepareUnique is a transitional collMod state, not a fresh-install constraint.
+        && options.prepareUnique !== true
+        && (options.expireAfterSeconds === undefined
+            || (Number.isInteger(options.expireAfterSeconds) && options.expireAfterSeconds >= 0
+                && options.expireAfterSeconds <= 2147483647))
+        && (options.partialFilterExpression === undefined || object(options.partialFilterExpression))
+        && simpleCollation(options.collation);
+}
+
+export function assertSupportedSchemaIndexDefinition(key, options) {
+    if (!btreeKey(key) || !supportedOptions(options, schemaOptions)) {
+        throw new Error('Définition d’index de schéma non prise en charge par le bootstrap.');
+    }
+}
+
 export function hasSchemaIndex(indexes, key, options) {
-    return indexes.some((actual) => isDeepStrictEqual(Object.entries(actual.key), Object.entries(key))
+    if (!btreeKey(key) || !supportedOptions(options, schemaOptions)) return false;
+    return indexes.some((actual) => supportedOptions(actual, actualOptions) && btreeKey(actual.key)
+        && isDeepStrictEqual(Object.entries(actual.key), Object.entries(key))
         && (!options.name || actual.name === options.name)
         && Boolean(actual.unique) === Boolean(options.unique)
         && Boolean(actual.sparse) === Boolean(options.sparse)
+        && Boolean(actual.hidden) === Boolean(options.hidden)
         && actual.expireAfterSeconds === options.expireAfterSeconds
         && isDeepStrictEqual(actual.partialFilterExpression, options.partialFilterExpression));
 }

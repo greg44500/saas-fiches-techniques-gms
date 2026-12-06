@@ -22,6 +22,6 @@ function run(args, cwd) {
 }
 
 // Same guarded preparation as ordinary E2E; no HTTP listener or SMTP delivery.
-run(['scripts/e2e/prepareE2eEnvironment.js'], root);
+run(['scripts/e2e/prepareE2eEnvironment.js', '--profile=private-beta'], root);
 run(['node_modules/@playwright/test/cli.js', 'test',
   '--config=playwright.private-beta.config.js'], e2e);

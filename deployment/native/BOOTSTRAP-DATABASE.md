@@ -1,3 +1,11 @@
+## Actualisation intégrité — 2026-12-06
+
+La procédure demeure candidate, verrou Atlas non qualifié. Le comparateur de schéma exige des clés B-tree ordonnées (1/-1), le nom déclaré, unique/sparse/hidden, TTL et filtre partiel. L’absence et la valeur booléenne false sont équivalentes ; une collation simple explicite ou absente est admise. Un index avec prepareUnique actif, une collation non simple, un type de clé ou une option non supportés est refusé. Les métadonnées serveur v/ns et l’option historique background ne sont pas des contraintes. L’inventaire hors réseau et le runtime vérifient les définitions de schéma avant toute connexion de bootstrap ; le runtime vérifie ensuite les définitions réellement créées avant seeds. La comparaison stricte du filtre partiel est conservée. Toute nouvelle option sémantique hors contrat impose revue et tests dédiés.
+
+Revue statique : les helpers mixtes M-002/M-003/M-004/M-006 s’appuient sur les index des modèles actuels, et les quatre index Application Global sont portés par les schémas correspondants. Ne pas exécuter leurs drops/backfills historiques. Les deux helpers opérationnels additifs restent distincts et inchangés. Les tests de contrat hors réseau doivent être rejoués, l’inventaire réel Mongoose reste à exécuter. Ne pas réinitialiser fichepilot_bootstrap_test ; aucune recette du nouveau runtime sur cette preuve ou sur Atlas autorisée. Une future recette réelle distincte doit être cadrée et approuvée. Le statut candidate-not-qualified et ATLAS_BOOTSTRAP_QUALIFIED=false sont maintenus.
+
+---
+
 # PRE-BETA-003 — initialisation MongoDB vierge
 
 Date : 2026-11-28. Statut : classification candidate, **pas encore autorisée

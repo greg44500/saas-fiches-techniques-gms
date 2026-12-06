@@ -1,3 +1,9 @@
+## Actualisation clôture préachat — 2026-12-06
+
+Core Gate #258 et Deployment Gate #7 réussies sur le merge temporaire du lot sécurité (4004 exécutions de tests, zéro vulnérabilité dans chacun des trois audits). PR #59 fusionnée par merge commit 2dccb493 sur décision du propriétaire, mêmes parents et même arbre que le merge testé. Le dernier lot d’intégrité, sa qualification Windows, la provenance Core et la recette Brevo Nodemailer v10 sont à solder sur deploy avant PR vers main. P0–P2 restent sans frais. Après gate post-main, contrôler et nettoyer uniquement les branches réellement fusionnées et réaligner le checkout Windows sans destruction. Aucun changement de la preuve MongoDB locale ni de la classification/verrou Atlas. GO préachat et opérations réelles distincts ; première connexion fictive puis restauration indépendante qualifiée avant vrais pilotes.
+
+---
+
 ## PRE-BETA-003 — contrôleur Atlas candidat (2026-11-28)
 
 Contrôleur distinct et verrouillé avant qualification, runtime commun aux six seeds, verrou atomique par _id déterministe, progression persistée, aucun rejeu ni reset. Tests hors réseau préparés, non exécutés. Voir deployment/native/BOOTSTRAP-DATABASE.md. Preuve locale préservée, Core v1.2.1 intégré inchangé. Prochaines étapes : tests locaux du lot, audit Core et index, qualification et intégration Core, D-020/gate produit avant GO préachat. Aucun accès Atlas, PR, release ou achat.

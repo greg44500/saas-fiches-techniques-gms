@@ -1,3 +1,9 @@
+## Actualisation préachat — 2026-12-06
+
+La PR #59 a été fusionnée vers deploy après les gates #258/#7 vertes sur le même arbre Git, sur décision du propriétaire. La provenance et le dernier lot intégrité restent soumis à qualification avant la PR deploy → main. Ne préparer un bundle de référence qu’à partir d’un SHA main approuvé après gate post-fusion ; aucun transfert, activation, provisionnement, accès Atlas ni achat n’est autorisé par cette fusion. Le bootstrap Atlas reste verrouillé. La recette Linux réelle et la recette Brevo v10 sont distinctes des tests hors réseau. Les sauvegardes indépendantes et la restauration doivent être qualifiées avant la bêta réelle, même si la première connexion fictive les précède.
+
+---
+
 # Installation et activation natives — FichePilot PRE-BETA-003
 
 **Statut : préparation uniquement.** Ne pas exécuter sur un VPS avant GO d'achat,

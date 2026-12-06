@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseEnv } from 'node:util';
+import { assertSupportedSchemaIndexDefinition } from './bootstrap-contract.mjs';
 
 const repository = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -57,6 +58,9 @@ async function main() {
     if (mongoose.connection.readyState !== 0) throw new Error('Connexion inattendue');
     const models = describeModels(mongoose.models);
     if (!models.length) throw new Error('Aucun modèle enregistré');
+    for (const model of models) {
+        for (const { key, options } of model.indexes) assertSupportedSchemaIndexDefinition(key, options);
+    }
     console.log(JSON.stringify({
         scope: 'backend/modules/**/*.model.js',
         modelFiles: candidates.length,

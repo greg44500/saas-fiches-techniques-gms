@@ -1,15 +1,8 @@
-import { defineConfig } from '@playwright/test';
+import { E2E_PROFILE } from './support/environment.js';
+import { createE2ePlaywrightConfig } from './support/playwright-config.js';
 
-import ordinaryConfig from './playwright.fichepilot.config.js';
-import { getPrivateBetaEnvironment } from './support/private-beta-environment.js';
-
-const environment = getPrivateBetaEnvironment();
-
-// Separate test directory and server lifecycle. Ordinary E2E remain open.
-export default defineConfig({
-  ...ordinaryConfig,
-  testDir: './private-tests',
-  outputDir: './test-results/private-beta',
-  webServer: ordinaryConfig.webServer.map((server) =>
-    server.name === 'backend' ? { ...server, env: environment } : server),
+// Campagne fermée, sans importer ni appliquer le profil ordinaire.
+export default createE2ePlaywrightConfig({
+  profile: E2E_PROFILE.PRIVATE_BETA,
+  compiled: true,
 });

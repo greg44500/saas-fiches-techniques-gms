@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseEnv } from 'node:util';
 import { findModelFiles } from './model-inventory.mjs';
-import { REHEARSAL_DB, MARKER, assertRehearsalTarget, assertInitialCounts, hasSchemaIndex } from './bootstrap-contract.mjs';
+import { REHEARSAL_DB, MARKER, assertRehearsalTarget, assertInitialCounts, hasSchemaIndex, assertSupportedSchemaIndexDefinition } from './bootstrap-contract.mjs';
 import { ATLAS_DB, ATLAS_MARKER, assertAtlasBootstrapQualified, assertAtlasTarget, assertAtlasConnection } from './bootstrap-atlas-contract.mjs';
 import { runLockedBootstrap } from './bootstrap-lock.mjs';
 
@@ -95,6 +95,16 @@ export async function runBootstrap({ uri, database, markerName, founderCredentia
         const models = mongoose.models;
         if (!models.User || !models.Workspace || !models.IndicativePrice) throw new Error('Modèles incomplets');
 
+        // Refuse an unsupported schema before opening a connection or taking
+        // the first-install lock. The actual definitions are checked again
+        // after creation and the additive operational helpers.
+        setStage('index-contract');
+        for (const model of Object.values(models)) {
+            for (const [key, options] of model.schema.indexes()) {
+                assertSupportedSchemaIndexDefinition(key, options);
+            }
+        }
+
         setStage('connect');
         await mongoose.connect(uri, { autoCreate: false, autoIndex: false, serverSelectionTimeoutMS: 10000,
             connectTimeoutMS: 8000, ...(local ? {} : { tls: true, w: 'majority' }) });
@@ -132,7 +142,7 @@ export async function runBootstrap({ uri, database, markerName, founderCredentia
             for (const model of Object.values(models)) {
                 const actual = await model.collection.indexes();
                 for (const [key, options] of model.schema.indexes()) {
-                    if (!hasSchemaIndex(actual, key, options)) throw new Error('Index manquant : ' + model.modelName);
+                    if (!hasSchemaIndex(actual, key, options)) throw new Error('Index manquant ou incompatible : ' + model.modelName);
                     schemaIndexes++;
                 }
             }

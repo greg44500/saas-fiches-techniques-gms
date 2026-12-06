@@ -1,3 +1,11 @@
+## PRE-BETA-003 — état de la dette sécurité et intégrité (2026-12-06)
+
+La remédiation npm de 770fb16 est qualifiée en CI : Core Gate #258 (47656008445), job d’audit 146102436416, zéro vulnérabilité dans les trois lockfiles ; Deployment Gate #7 (47656008434) verte. Les mentions d’audit bloquant ci-dessous décrivent les états antérieurs. PR #59 fusionnée par merge commit 2dccb493 vers deploy sur décision du propriétaire, arbre identique au merge testé. La qualification Windows post-sécurité reste à produire et les audits seront répétés sur le HEAD définitif. Les vulnérabilités recensées évoluent.
+
+Dernier lot : homogénéiser les profils E2E et durcir la comparaison d’index de bootstrap (voir REPRISE-CURRENT). Aucun défaut de suppression croisée observé. Tests nouveaux et qualification complète à exécuter ; ne pas assimiler les tests hors réseau à un bootstrap Atlas réel. Le gel du Core s’applique également aux corrections héritées désormais réalisées dans FichePilot. Verrou Atlas et preuve locale intacts ; aucun GO de production. Les références historiques à un Core modifiable ne gouvernent plus le développement.
+
+---
+
 ## PRE-BETA-003 — dépendances de sécurité (2026-12-06)
 
 Remédiation candidate à qualifier : cross-spawn 7.0.6 → 7.1.2 et minimatch 11.0.9 → 11.0.10 dans les deux lockfiles, React Router 8.3.1 → 8.5.1 (frontend), ajout transitif @remix-run/route-pattern 0.22.1. Résolutions npm issues de l'archive temporaire du propriétaire ; conservation des 16 entrées libc Linux initiales. Qualification fonctionnelle précédente acquise sur 329b15c (CI : 3944 tests, gate native verte) ; nouvel audit et requalification complète obligatoires. Ne pas clôturer la dette sécurité avant preuve. Voir REPRISE-CURRENT.
