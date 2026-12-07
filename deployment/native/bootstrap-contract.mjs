@@ -4,6 +4,26 @@ export const REHEARSAL_DB = 'fichepilot_bootstrap_test';
 export const REHEARSAL_URI = 'mongodb://127.0.0.1:27017/fichepilot_bootstrap_test?replicaSet=rs0&directConnection=true';
 export const MARKER = '__fichepilot_bootstrap_rehearsal';
 export const FOUNDER_EMAIL = 'founder@example.test';
+export const QUALIFICATION_DB = 'fichepilot_qualification_bootstrap_test';
+export const QUALIFICATION_URI = 'mongodb://127.0.0.1:27017/fichepilot_qualification_bootstrap_test?replicaSet=rs0&directConnection=true';
+export const QUALIFICATION_MARKER = '__fichepilot_bootstrap_qualification';
+
+export function resolveLocalBootstrapTarget(args) {
+    if (args.length === 1 && args[0] === '--confirm-local-bootstrap') {
+        return { uri: REHEARSAL_URI, database: REHEARSAL_DB, markerName: MARKER };
+    }
+    if (args.length === 1 && args[0] === '--confirm-local-qualification') {
+        return { uri: QUALIFICATION_URI, database: QUALIFICATION_DB, markerName: QUALIFICATION_MARKER };
+    }
+    throw new Error('Cible ou confirmation de répétition invalide');
+}
+
+export function assertLocalBootstrapTarget(uri, database, markerName, args) {
+    const target = resolveLocalBootstrapTarget(args);
+    if (uri !== target.uri || database !== target.database || markerName !== target.markerName) {
+        throw new Error('Cible ou confirmation de répétition invalide');
+    }
+}
 
 export const assertRehearsalTarget = (uri, name, args) => {
     if (uri !== REHEARSAL_URI || name !== REHEARSAL_DB
