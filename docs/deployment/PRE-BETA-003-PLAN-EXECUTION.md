@@ -1,3 +1,9 @@
+## Actualisation du 2026-12-13 — commandes achetées, réception en attente
+
+Les achats du VPS et de fichepilot.fr sont déclarés par le propriétaire ; les emails de validation/activation sont attendus. Montants des paniers : VPS 58,03 EUR TTC/6 mois et domaine 18,70 EUR TTC/3 ans, total 76,73 EUR TTC, factures à rapprocher. P0–P2 ont permis l'achat, PR #61 qualifiée et fusionnée, main applicatif `c6cf7de29bccfbeb343589a53b3614c0334a8729`. Les vérifications nécessitant un hôte réel restent ouvertes. Avant P3, vérifier livraison et dates de renouvellement/prélèvement/non-renouvellement, activer les rappels indépendants après calcul et décision du propriétaire, sécuriser le Manager. Le [registre contractuel](OVH-CONTRACT-TRACKING.md) centralise les conditions et le suivi ; les données personnelles et pièces de facturation restent hors Git. Ajouter MFA Zimbra, sauvegarde indépendante des courriels et export DNS à la recette de continuité. Aucun accès Atlas en écriture, bootstrap, activation release, jobs/purges ou utilisateurs réels sans GO dédié. Sections précédentes historiques ; Core gelé et preuves locales préservées.
+
+---
+
 ## Actualisation qualification et préparation Atlas — 2026-12-06
 
 PR #60 : Core Gate 47661468568 et Deployment Gate 47661468574 success sur 502cac37, 4020 tests et trois audits sans vulnérabilité. Provenance Core v1.3.0 actualisée après qualification, gate du HEAD final et post-main requises. Décision propriétaire de clôture : supprimer les campagnes Windows redondantes, sans affaiblir les gates. Après fusion, nettoyage des branches et alignement local sûr.
