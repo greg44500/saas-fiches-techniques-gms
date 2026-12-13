@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseEnv } from 'node:util';
 import { findModelFiles } from './model-inventory.mjs';
 import { assertLocalBootstrapTarget, assertInitialCounts, hasSchemaIndex, assertSupportedSchemaIndexDefinition } from './bootstrap-contract.mjs';
-import { ATLAS_DB, ATLAS_MARKER, assertAtlasBootstrapQualified, assertAtlasTarget, assertAtlasConnection } from './bootstrap-atlas-contract.mjs';
+import { ATLAS_DB, ATLAS_MARKER, assertAtlasBootstrapQualified, assertAtlasTarget, assertAtlasConnection, assertAtlasServerQualification } from './bootstrap-atlas-contract.mjs';
 import { runLockedBootstrap } from './bootstrap-lock.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -99,6 +99,9 @@ export async function runBootstrap({ uri, database, markerName, founderCredentia
         // after creation and the additive operational helpers.
         setStage('index-contract');
         for (const model of Object.values(models)) {
+            if (!local && Buffer.byteLength(database + '.' + model.collection.name, 'utf8') > 95) {
+                throw new Error('Namespace incompatible avec Atlas Free');
+            }
             for (const [key, options] of model.schema.indexes()) {
                 assertSupportedSchemaIndexDefinition(key, options);
             }
@@ -116,6 +119,11 @@ export async function runBootstrap({ uri, database, markerName, founderCredentia
             if (hello.setName !== 'rs0' || !hello.isWritablePrimary) throw new Error('Replica set inattendu');
         } else {
             assertAtlasConnection(db.databaseName, hello);
+            setStage('atlas-server-qualification');
+            assertAtlasServerQualification(
+                await db.command({ buildInfo: 1 }),
+                await db.command({ connectionStatus: 1 }),
+            );
         }
         setStage('transaction-read');
         const session = await mongoose.startSession();

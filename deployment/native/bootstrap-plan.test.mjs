@@ -11,7 +11,7 @@ const scripts = read('../../package.json').scripts;
 test('chaque migration et chaque seed sont classés une seule fois', () => {
     const plan = buildBootstrapPlan(manifest, classification, scripts);
     assert.equal(plan.migrations.length, manifest.migrations.length);
-    assert.equal(plan.status, 'candidate-not-qualified');
+    assert.equal(plan.status, 'atlas-target-qualified-pending-bootstrap');
     assert.equal(plan.seedCandidates.length + plan.historicalSeed.length,
         Object.keys(scripts).filter((name) => name.startsWith('seed:')).length);
 });
