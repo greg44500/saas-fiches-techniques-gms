@@ -1,3 +1,9 @@
+## PRE-BETA-003 — passage à la première installation Atlas (2026-12-13)
+
+VPS, build initial, DNS, préflight, lecture transactionnelle Atlas et SMTP qualifiés au périmètre des preuves/confirmations du propriétaire ; détail et limites dans [BOOTSTRAP-DATABASE](../deployment/native/BOOTSTRAP-DATABASE.md). Prochaine séquence : tests du lot de garde Atlas, PR/gates, GO d'écriture, bootstrap vierge et contrôle indépendant, publication/activation du SHA qualifié, HTTPS et première connexion Fondateur. Sauvegardes/restauration, supervision, offre D-020 et conformité avant bêta réelle. Aucun nouveau module métier ni achat.
+
+---
+
 ## PRE-BETA-003 — acquisition OVHcloud et prochaine étape (2026-12-13)
 
 1. Qualification GitHub PR #61 : terminée, SHA applicatif `c6cf7de29bccfbeb343589a53b3614c0334a8729` ; gates pré et post-main réussies.

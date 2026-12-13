@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { assertAtlasTarget, assertAtlasConnection, parseBootstrapInput, ATLAS_DB, ATLAS_MARKER } from './bootstrap-atlas-contract.mjs';
+import { assertAtlasTarget, assertAtlasConnection, assertAtlasServerQualification, assertAtlasBootstrapQualified, parseBootstrapInput, ATLAS_DB, ATLAS_MARKER, ATLAS_APPROVED_HOST, ATLAS_APPROVED_USER } from './bootstrap-atlas-contract.mjs';
 import { runLockedBootstrap, LOCK_ID } from './bootstrap-lock.mjs';
 
-const host = 'gms-beta.example.mongodb.net';
+const host = ATLAS_APPROVED_HOST;
 // Synthetic URL components for parser-only tests; no Atlas credentials or network access.
 const fixtureUrl = new URL('mongodb+srv://' + host + '/' + ATLAS_DB);
-fixtureUrl.username = 'test-only-user';
+fixtureUrl.username = ATLAS_APPROVED_USER;
 fixtureUrl.password = 'test-only-password';
 fixtureUrl.searchParams.set('retryWrites', 'true');
 fixtureUrl.searchParams.set('w', 'majority');
@@ -19,7 +19,13 @@ unauthenticatedUrl.password = '';
 const args = ['--confirm-atlas-bootstrap', host];
 
 test('Atlas: cible confirmée indépendamment, URI authentifiée et options fermées', () => {
+    assert.doesNotThrow(assertAtlasBootstrapQualified);
+    assert.equal(host, 'gms-beta.a7vrhji.mongodb.net');
+    assert.equal(ATLAS_APPROVED_USER, 'gms_beta_app');
     assert.equal(assertAtlasTarget(uri, args), ATLAS_DB);
+    assert.throws(() => assertAtlasTarget(uri.replace(host, 'other.example.mongodb.net'),
+        ['--confirm-atlas-bootstrap', 'other.example.mongodb.net']));
+    assert.throws(() => assertAtlasTarget(uri.replace(ATLAS_APPROVED_USER, 'other-user'), args));
     for (const bad of [uri.replace(host, 'other.example.mongodb.net'), uri.replace(ATLAS_DB, 'fichepilot_bootstrap_test'),
         uri.replace('mongodb+srv:', 'mongodb:'), unauthenticatedUrl.href, uri + '&tls=false',
         uri + '&ssl=false', uri + '&tlsAllowInvalidCertificates=true', uri + '&W=majority', uri + '#fragment',
@@ -43,11 +49,11 @@ test('secrets structurés et topologie contrôlée sans réseau', () => {
     assert.throws(() => assertAtlasConnection('admin', { msg: 'isdbgrid' }));
 });
 
-test('CLI Atlas verrouillée avant qualification, sans import Mongoose ni lecture de secrets', () => {
+test('CLI Atlas : entrée invalide refusée sans import Mongoose ni fuite de secrets', () => {
     const script = fileURLToPath(new URL('./bootstrap-atlas.mjs', import.meta.url));
     const result = spawnSync(process.execPath, [script, ...args], { input: 'not a real secret', encoding: 'utf8' });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /qualification/);
+    assert.match(result.stderr, /confirmation/);
     assert.doesNotMatch(result.stderr, /not a real secret/);
 });
 
@@ -55,9 +61,25 @@ test('runtime partagé : refuse les cibles arbitraires avant configuration et co
     const { runBootstrap } = await import('./bootstrap-runtime.mjs');
     const common = { uri, database: ATLAS_DB, markerName: ATLAS_MARKER, args,
         onStage: () => assert.fail('Aucune configuration ni connexion autorisée') };
-    await assert.rejects(runBootstrap({ ...common, local: false }), /non qualifié/);
+    await assert.rejects(runBootstrap({ ...common, local: false, args: [] }), /Cible Atlas/);
     await assert.rejects(runBootstrap({ ...common, local: true }), /Cible ou confirmation/);
     await assert.rejects(runBootstrap({ ...common, local: undefined }), /Mode de bootstrap inconnu/);
+});
+
+test('Atlas : série serveur 8.0 et seul rôle readWrite sur la base qualifiée', () => {
+    const status = { authInfo: { authenticatedUserRoles: [{ role: 'readWrite', db: ATLAS_DB }] } };
+    assert.doesNotThrow(() => assertAtlasServerQualification({ version: '8.0.40-patch-1d3ae863dea' }, status));
+    assert.doesNotThrow(() => assertAtlasServerQualification({ version: '8.0.41' }, status));
+    for (const version of ['8.3.7', '7.0.99', '8.0', '8.0.bad', undefined]) {
+        assert.throws(() => assertAtlasServerQualification({ version }, status), /hors qualification/);
+    }
+    for (const roles of [[], [{ role: 'read', db: ATLAS_DB }],
+        [{ role: 'readWrite', db: 'other' }], [{ role: 'readWriteAnyDatabase', db: 'admin' }],
+        [{ role: 'readWrite', db: ATLAS_DB }, { role: 'dbAdmin', db: ATLAS_DB }]]) {
+        assert.throws(() => assertAtlasServerQualification({ version: '8.0.40' },
+            { authInfo: { authenticatedUserRoles: roles } }), /hors qualification/);
+    }
+    assert.throws(() => assertAtlasServerQualification({ version: '8.0.40' }, {}), /hors qualification/);
 });
 
 function fakeDatabase({ initial = [], failUpdate = false } = {}) {
@@ -136,7 +158,7 @@ test('runtime : la confirmation de qualification ne donne accès ni à la preuve
     await assert.rejects(runBootstrap({ ...common, uri: QUALIFICATION_URI, database: QUALIFICATION_DB, markerName: QUALIFICATION_MARKER,
         args: ['--confirm-local-bootstrap'] }), /Cible ou confirmation/);
     await assert.rejects(runBootstrap({ ...common, uri, database: ATLAS_DB, markerName: ATLAS_MARKER }), /Cible ou confirmation/);
-    await assert.rejects(runBootstrap({ ...common, uri, database: ATLAS_DB, markerName: ATLAS_MARKER, local: false }), /non qualifié/);
+    await assert.rejects(runBootstrap({ ...common, uri, database: ATLAS_DB, markerName: ATLAS_MARKER, local: false }), /Cible Atlas/);
 });
 
 test('CLI locale : arguments supplémentaires refusés avant import Mongoose', () => {

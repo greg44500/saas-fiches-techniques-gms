@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "candidate-not-qualified",
+  "status": "atlas-target-qualified-pending-bootstrap",
   "migrations": [
     {
       "id": "subscription-kind",

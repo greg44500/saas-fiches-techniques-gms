@@ -1,6 +1,7 @@
 # FichePilot — Suivi contractuel et échéances OVHcloud
 
 - Dernière revue : 2026-12-13 (Europe/Paris).
+- Actualisation opérationnelle : VPS accessible et sécurisé, domaine actif (création 13/12/2026, expiration affichée 13/12/2029), Zimbra activé et expéditeur Brevo validé selon propriétaire. Voir [preuves et limites](../../deployment/native/BOOTSTRAP-DATABASE.md). Les tableaux historiques de livraison en attente sont dépassés pour ces éléments ; factures, dates de renouvellement/prélèvement/non-renouvellement VPS, gratuité/rattachement effectifs Zimbra, Backup Standard, MFA et échéancier réel restent à contrôler. Aucune nouvelle dépense, modification d'abonnement ou ouverture à des tiers. Le présent lot prépare le premier bootstrap Atlas sans l'exécuter.
 - Responsable du suivi : propriétaire/exploitant de FichePilot.
 - Statut : achats du VPS et de fichepilot.fr déclarés par le propriétaire le 2026-12-13 ; confirmations d'activation attendues. Factures, livraison et échéances effectives non vérifiées.
 - Référence applicative initiale qualifiée : `c6cf7de29bccfbeb343589a53b3614c0334a8729` (PR #61).
