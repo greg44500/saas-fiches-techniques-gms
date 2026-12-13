@@ -123,3 +123,28 @@ test('un ordre incohérent ou une séquence incomplète ne peut devenir complete
         assert.equal(fake.record().status, 'failed');
     }
 });
+
+
+test('runtime : la confirmation de qualification ne donne accès ni à la preuve historique ni à Atlas', async () => {
+    const { runBootstrap } = await import('./bootstrap-runtime.mjs');
+    const { REHEARSAL_URI, REHEARSAL_DB, MARKER, QUALIFICATION_URI, QUALIFICATION_DB, QUALIFICATION_MARKER } =
+        await import('./bootstrap-contract.mjs');
+    const common = { local: true, args: ['--confirm-local-qualification'],
+        onStage: () => assert.fail('Aucune configuration ni connexion autorisée') };
+    await assert.rejects(runBootstrap({ ...common, uri: REHEARSAL_URI, database: REHEARSAL_DB, markerName: MARKER }), /Cible ou confirmation/);
+    await assert.rejects(runBootstrap({ ...common, uri: QUALIFICATION_URI, database: QUALIFICATION_DB, markerName: MARKER }), /Cible ou confirmation/);
+    await assert.rejects(runBootstrap({ ...common, uri: QUALIFICATION_URI, database: QUALIFICATION_DB, markerName: QUALIFICATION_MARKER,
+        args: ['--confirm-local-bootstrap'] }), /Cible ou confirmation/);
+    await assert.rejects(runBootstrap({ ...common, uri, database: ATLAS_DB, markerName: ATLAS_MARKER }), /Cible ou confirmation/);
+    await assert.rejects(runBootstrap({ ...common, uri, database: ATLAS_DB, markerName: ATLAS_MARKER, local: false }), /non qualifié/);
+});
+
+test('CLI locale : arguments supplémentaires refusés avant import Mongoose', () => {
+    const script = fileURLToPath(new URL('./bootstrap-rehearsal.mjs', import.meta.url));
+    for (const cliArgs of [[], ['--confirm-local-qualification', 'mongodb://example.invalid/dev'],
+        ['--confirm-local-bootstrap', '--confirm-local-qualification']]) {
+        const result = spawnSync(process.execPath, [script, ...cliArgs], { encoding: 'utf8' });
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /confirmation/);
+    }
+});

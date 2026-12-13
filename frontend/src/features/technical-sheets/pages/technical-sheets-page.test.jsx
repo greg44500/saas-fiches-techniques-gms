@@ -1,6 +1,7 @@
 import {
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -297,13 +298,29 @@ describe('TechnicalSheetsPage', () => {
     expect(toolbar).toHaveClass('sm:flex-row');
     expect(toolbar).toContainElement(filter);
 
-    await user.click(filter);
-    expect(screen.getByRole('option', {
+    // Le clic sur le popup positionné est couvert dans Chromium (M-004 Gammes).
+    // Ici, vérifier le vrai Select et le parcours clavier indépendamment
+    // de la géométrie simulée par jsdom.
+    await user.click(search);
+    await user.tab();
+    expect(filter).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('option', {
       name: 'Snacking',
     })).toBeInTheDocument();
-    expect(screen.getByRole('option', {
+    const archived = screen.getByRole('option', {
       name: 'Traiteur (archivée)',
-    })).toBeInTheDocument();
+    });
+    expect(archived).toBeInTheDocument();
+    expect(filter).toHaveAttribute('aria-expanded', 'true');
+
+    await user.keyboard('{End}');
+    await waitFor(() => expect(archived).toHaveFocus());
+    await user.keyboard('{Enter}');
+    await waitFor(() => {
+      expect(filter).toHaveAttribute('aria-expanded', 'false');
+      expect(filter).toHaveTextContent('Traiteur (archivée)');
+    });
   });
 
   it('ordonne les actions Modifier, Prévisualiser, Optimiser, Supprimer', async () => {

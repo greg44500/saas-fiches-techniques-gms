@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseEnv } from 'node:util';
 import { findModelFiles } from './model-inventory.mjs';
-import { REHEARSAL_DB, MARKER, assertRehearsalTarget, assertInitialCounts, hasSchemaIndex, assertSupportedSchemaIndexDefinition } from './bootstrap-contract.mjs';
+import { assertLocalBootstrapTarget, assertInitialCounts, hasSchemaIndex, assertSupportedSchemaIndexDefinition } from './bootstrap-contract.mjs';
 import { ATLAS_DB, ATLAS_MARKER, assertAtlasBootstrapQualified, assertAtlasTarget, assertAtlasConnection } from './bootstrap-atlas-contract.mjs';
 import { runLockedBootstrap } from './bootstrap-lock.mjs';
 
@@ -29,8 +29,7 @@ async function verifyCorpora() {
 export async function runBootstrap({ uri, database, markerName, founderCredentials, local, args, onStage }) {
     // Enforce the same immutable target boundaries even when called as a module.
     if (local === true) {
-        assertRehearsalTarget(uri, database, args);
-        if (database !== REHEARSAL_DB || markerName !== MARKER) throw new Error('Cible locale incohérente');
+        assertLocalBootstrapTarget(uri, database, markerName, args);
     } else if (local === false) {
         assertAtlasBootstrapQualified();
         if (process.platform !== 'linux' || !process.getuid || process.getuid() === 0
@@ -113,7 +112,7 @@ export async function runBootstrap({ uri, database, markerName, founderCredentia
         await db.admin().command({ ping: 1 });
         const hello = await db.admin().command({ hello: 1 });
         if (local) {
-            assertRehearsalTarget(uri, db.databaseName, args);
+            assertLocalBootstrapTarget(uri, db.databaseName, markerName, args);
             if (hello.setName !== 'rs0' || !hello.isWritablePrimary) throw new Error('Replica set inattendu');
         } else {
             assertAtlasConnection(db.databaseName, hello);

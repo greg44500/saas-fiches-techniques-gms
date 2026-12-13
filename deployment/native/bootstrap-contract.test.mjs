@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REHEARSAL_DB, REHEARSAL_URI, assertRehearsalTarget, assertVirginCollections,
-    assertInitialCounts, hasSchemaIndex, assertSupportedSchemaIndexDefinition } from './bootstrap-contract.mjs';
+    assertInitialCounts, hasSchemaIndex, assertSupportedSchemaIndexDefinition,
+    MARKER, QUALIFICATION_DB, QUALIFICATION_URI, QUALIFICATION_MARKER,
+    resolveLocalBootstrapTarget, assertLocalBootstrapTarget } from './bootstrap-contract.mjs';
 
 test('seule la cible locale exacte et une confirmation explicite sont admises', () => {
     const args = ['--confirm-local-bootstrap'];
@@ -87,5 +89,31 @@ test('préserve les contraintes légitimes unique, sparse, TTL et filtres partie
         assert.doesNotThrow(() => assertSupportedSchemaIndexDefinition(key, options));
         assert.equal(hasSchemaIndex([{ key, ...options }], key, options), true);
         assert.equal(hasSchemaIndex([{ key }], key, options), false);
+    }
+});
+
+
+test('qualification locale : seconde cible littérale, confirmation et marqueur distincts', () => {
+    const legacy = ['--confirm-local-bootstrap'];
+    const qualification = ['--confirm-local-qualification'];
+    const original = { uri: REHEARSAL_URI, database: REHEARSAL_DB, markerName: MARKER };
+    const candidate = { uri: QUALIFICATION_URI, database: QUALIFICATION_DB, markerName: QUALIFICATION_MARKER };
+    assert.deepEqual(resolveLocalBootstrapTarget(legacy), original);
+    assert.deepEqual(resolveLocalBootstrapTarget(qualification), candidate);
+    const check = (target, args) => assertLocalBootstrapTarget(target.uri, target.database, target.markerName, args);
+    assert.doesNotThrow(() => check(original, legacy));
+    assert.doesNotThrow(() => check(candidate, qualification));
+    assert.throws(() => check(original, qualification));
+    assert.throws(() => check(candidate, legacy));
+    for (const patch of [
+        { uri: REHEARSAL_URI }, { database: REHEARSAL_DB }, { markerName: MARKER },
+        { uri: QUALIFICATION_URI.replace('127.0.0.1', '192.0.2.1') },
+        { uri: QUALIFICATION_URI.replace(QUALIFICATION_DB, 'saas_fiches_techniques_gms_dev') },
+        { uri: QUALIFICATION_URI.replace(QUALIFICATION_DB, 'saas_fiches_techniques_gms_test') },
+        { uri: 'mongodb+srv://example.mongodb.net/fichepilot_beta' },
+        { uri: QUALIFICATION_URI + '&tls=false' },
+    ]) assert.throws(() => check({ ...candidate, ...patch }, qualification));
+    for (const args of [[], [...qualification, QUALIFICATION_URI], [...legacy, ...qualification]]) {
+        assert.throws(() => resolveLocalBootstrapTarget(args));
     }
 });

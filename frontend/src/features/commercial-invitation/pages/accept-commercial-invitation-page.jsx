@@ -108,11 +108,15 @@ function AcceptCommercialInvitationPage() {
     clearCommercialInvitationTokenFragment();
   }, []);
 
+  // La restauration initiale peut terminer la session et purger RTK Query.
+  // Ne pas lancer une prévisualisation qui pourrait disparaître de ce cache.
+  const sessionResolved = authStatus !== 'checking';
+
   useEffect(() => {
-    if (token) {
+    if (token && sessionResolved) {
       previewInvitation(token);
     }
-  }, [previewInvitation, token]);
+  }, [previewInvitation, sessionResolved, token]);
 
   useEffect(() => {
     if (

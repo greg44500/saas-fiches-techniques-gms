@@ -17,7 +17,16 @@ test('M-004 Gammes : un référentiel Workspace classe les Fiches du Dossier san
   await page.getByRole('button', { name: 'Créer une gamme' }).click();
   await page.getByRole('dialog', { name: 'Créer une gamme' })
     .getByRole('textbox', { name: 'Nom de la gamme' }).fill('Snacking');
-  await page.getByRole('button', { name: 'Créer la gamme' }).click();
+  const [createdRange] = await Promise.all([
+    page.waitForResponse((response) =>
+      response.request().method() === 'POST'
+      && new URL(response.url()).pathname
+        === '/api/workspaces/' + context.workspaceId + '/technical-sheets/ranges'),
+    page.getByRole('button', { name: 'Créer la gamme' }).click(),
+  ]);
+  expect(createdRange.ok()).toBe(true);
+  const rangeId = (await createdRange.json()).data.range.id;
+  expect(rangeId).toMatch(/^[a-f0-9]{24}$/);
   await expect(page.getByText('Snacking', { exact: true })).toBeVisible();
 
   await page.goto(context.dossierATechnicalSheetsUrl);
@@ -37,6 +46,36 @@ test('M-004 Gammes : un référentiel Workspace classe les Fiches du Dossier san
   await page.getByRole('option', { name: 'Snacking', exact: true }).click();
   await rangeDialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('row', { name: /Fiche Gammes E2E/ })).toContainText('Snacking');
+
+  // Le vrai pointeur doit ouvrir le filtre de la liste, pas seulement
+  // le Select du dialogue de classement.
+  const filter = page.getByRole('combobox', { name: 'Filtrer les Fiches par gamme' });
+  const classifiedSheet = page.getByRole('row', { name: /Fiche Gammes E2E/ });
+
+  async function selectRangeFilter(label, value, containsSheet) {
+    await filter.click();
+    await expect(filter).toHaveAttribute('aria-expanded', 'true');
+    const option = page.getByRole('option', { name: label, exact: true });
+    await expect(option).toBeVisible();
+
+    const [filtered] = await Promise.all([
+      page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return response.request().method() === 'GET'
+          && url.pathname === '/api' + context.dossierATechnicalSheetsUrl
+          && url.searchParams.get('rangeId') === value;
+      }),
+      option.click(),
+    ]);
+    expect(filtered.status()).toBe(200);
+    const { sheets } = (await filtered.json()).data;
+    expect(sheets.some((sheet) => sheet.name === 'Fiche Gammes E2E')).toBe(containsSheet);
+    await expect(filter).toHaveAttribute('aria-expanded', 'false');
+    await expect(filter).toContainText(label);
+    await expect(classifiedSheet).toHaveCount(containsSheet ? 1 : 0);
+  }
+
+  await selectRangeFilter('Snacking', rangeId, true);
 
   await page.goto('/workspaces/' + context.workspaceId + '/technical-sheets/ranges');
   await page.getByRole('button', { name: 'Actions de Snacking' }).click();
@@ -59,8 +98,10 @@ test('M-004 Gammes : un référentiel Workspace classe les Fiches du Dossier san
   await expect(page.getByRole('row', { name: /Snacking/ })).toContainText('Archivée');
 
   await page.goto(context.dossierATechnicalSheetsUrl);
-  await expect(page.getByRole('row', { name: /Fiche Gammes E2E/ }))
-    .toContainText('Snacking (archivée)');
+  await expect(classifiedSheet).toContainText('Snacking (archivée)');
+  await selectRangeFilter('Sans gamme', 'unassigned', false);
+  await selectRangeFilter('Snacking (archivée)', rangeId, true);
+  await expect(classifiedSheet).toContainText('Snacking (archivée)');
 });
 
 test('M-004 : créer une Gamme pendant la saisie de la Fiche conserve le formulaire', async ({ page }) => {
