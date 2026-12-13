@@ -1,3 +1,21 @@
+## PRE-BETA-003 — acquisition OVHcloud et prochaine étape (2026-12-13)
+
+1. Qualification GitHub PR #61 : terminée, SHA applicatif `c6cf7de29bccfbeb343589a53b3614c0334a8729` ; gates pré et post-main réussies.
+2. Alignement/nettoyage Git : terminé pour la PR #61 selon sorties propriétaire et contrôle distant.
+3. P0–P2 / préparation préachat : achats décidés et effectués selon propriétaire ; réserves commerciales et obligations ouvertes, pas de qualification Linux réelle.
+4. Acquisition VPS et domaine : commandes achetées déclarées le 2026-12-13, attente des emails d'activation. Factures, échéances réelles et inventaire à relever.
+5. Sécurisation Linux natif : à faire après livraison.
+6. DNS/HTTPS/Atlas/Brevo : à faire, lecture seule et tests de connexion selon GO.
+7. Qualification et bootstrap Atlas : verrou actif, aucune écriture sans GO distinct et garde qualifiée.
+8. Activation release approuvée : à faire.
+9. Première connexion Fondateur fictive : à faire.
+10. Recette, sauvegardes/restauration (DB, fichiers, messagerie, DNS), monitoring et jobs natifs : à faire.
+11. Bêta privée réelle : NO-GO jusqu'aux preuves et autorisations.
+
+Voir [registre contractuel](deployment/OVH-CONTRACT-TRACKING.md), [reprise](REPRISE-CURRENT.md) et [plan](deployment/PRE-BETA-003-PLAN-EXECUTION.md). Les sections antérieures sont historiques. Core v1.3.0 gelé ; aucune relance de qualification locale sans motif. Les rappels et dates définitives sont à établir après livraison.
+
+---
+
 ## PRE-BETA-003 — bascule vers la préparation OVH (2026-12-06)
 
 PR #60 ouverte ; qualification CI de 502cac37 acquise (Core Gate 47661468568, Deployment Gate 47661468574, 4020 tests réussis et trois audits sans vulnérabilité). Provenance v1.3.0 actualisée dans le lot documentaire de clôture, version produit inchangée. Sur décision du propriétaire, pas de répétition manuelle des campagnes locales ; gates du HEAD final et post-main requises, merge commit pour préserver l'historique, nettoyage des branches après preuve d'ascendance et alignement local ff-only. Conserver le stash historique. Ne pas rouvrir les modules métier ou le Core gelé. Préparation Atlas préalable effectuée selon captures et confirmations du propriétaire ; connexion réelle non qualifiée. Finaliser P0–P2, recette SMTP Brevo v10 et procédure bootstrap verrouillée, GO préachat explicite, installation native et première connexion fictive, sauvegarde/restauration avant ouverture privée. Voir REPRISE-CURRENT et plan d'exécution.
