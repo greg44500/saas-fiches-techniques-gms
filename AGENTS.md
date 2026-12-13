@@ -70,6 +70,8 @@ Toujours :
 10. déterminer si le besoin relève du Core ou du produit ;
 11. définir le périmètre avant toute modification.
 
+Avant tout lot impactant un déploiement, une mise à jour en production ou l'exploitation de FichePilot.fr, consulter et actualiser si nécessaire le [registre contractuel et des échéances OVHcloud](docs/deployment/OVH-CONTRACT-TRACKING.md). Tracer les contrôles applicables, le statut d'usage, les échéances, les preuves de sauvegarde/restauration et les GO distincts dans le cadrage/PR. Ce registre ne remplace pas les contrats ni les gates techniques.
+
 Ne pas modifier un fichier uniquement parce qu'il semble logiquement concerné.
 
 Ne pas créer une fonctionnalité uniquement pour compléter une checklist ou un test si aucun contrat fonctionnel validé ne la prévoit.
