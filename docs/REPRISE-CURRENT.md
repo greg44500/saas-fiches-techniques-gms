@@ -1,3 +1,17 @@
+## Refonte structurante du référentiel métier Workspace — reprise documentaire (2026-12-20)
+
+**Point d'entrée obligatoire : [cadrage de refonte](refonte/FICHEPILOT-REFERENTIEL-WORKSPACE.md).** Le propriétaire a donné le GO pour une seule PR exclusivement documentaire (cadrage, AGENTS, ROADMAP, REPRISE-CURRENT). Aucun GO de développement, de migration ou de déploiement. Le lot n'altère ni les contrats métier actuellement exécutés, ni le code, ni les données, ni les versions/provenance.
+
+Baseline contrôlée le 2026-12-20 : main `824de0bc4d31f5da0e57f889dad4dfde36998194` (fusion PR #64 le 13/12), [Core Gate post-main 49139885959](https://github.com/greg44500/saas-fiches-techniques-gms/actions/runs/49139885959) réussie, Core v1.3.0 `f5c465c37524148add68d5e6c15f8c9b237c254f` gelé, version produit 0.1.0. Les résultats de cette gate qualifient cette baseline, pas la future refonte. Le nouveau HEAD, la PR et ses gates doivent être vérifiés au moment de la reprise ; aucun test local nouveau n'est annoncé par ce document.
+
+Direction cible exprimée : référentiel Produit privé par Workspace, identité Produit autonome et unique, suppression de la relation utilisateur Produit canonique/Référence Produit, même identité non dupliquée pour un fournisseur ou prix différent ; plusieurs articles/conditionnements, fournisseurs et tarifs historisés. Tomate ronde, Tomate Noire de Crimée et Tomate concassée sont des produits distincts. Refonte du parcours de création et d'attribution des caractéristiques et approvisionnements. Préserver prix et historiques Dossier, calculs, unités, imports, intégrité, sécurité, permissions et historique.
+
+Le propriétaire rapporte que l'initialisation Atlas et l'activation bêta ont abouti et que des invitations réelles ont été envoyées : il ne faut plus présumer la base vierge ou les données jetables. L'audit du 20/12 n'a pas accédé à Atlas/OVH ni contrôlé la volumétrie réelle, les sauvegardes/restaurations ou l'état des réserves opérationnelles ; ne pas clôturer ces réserves à partir de cette déclaration. Les sections PRE-BETA-003 précédentes restent historiques et leurs preuves doivent être conservées.
+
+**Reprise suivante :** contrôler l'état de la PR documentaire et des gates ; si fusion validée, vérifier la branche et l'état du dépôt local (préserver le stash historique), puis aligner main avec `git pull --ff-only origin main` uniquement après contrôle de la divergence et du SHA. Lire AGENTS, le cadrage, les documents canoniques et la provenance ; reprendre P0/P1. Arbitrer notamment la portée M-003 entièrement privée, les dimensions locales, l'identité/alias/archives, la délégation RBAC, le tarif manuel, les workflows UX, la migration des données en usage, la persistance et la compatibilité des snapshots. Soumettre les décisions et le lot suivant avant code. Pas de nouvelle branche de développement ni de migration avant accord. Les tests locaux applicatifs sont différés au chantier de développement ; la gate documentaire GitHub demeure requise. Aucun accès production ni changement d'offre, de Core ou de version.
+
+---
+
 ## PRE-BETA-003 — qualification cible OVH / Atlas avant première installation (2026-12-13)
 
 PR #62 et #63 documentaires intégrées dans cet ordre : commits de fusion a78101207d26ae5550c13ebf36511eed1e05c649 et 1f70aa7615102db1e6f9db3ebefb099dc8c87a32. Code applicatif de référence qualifié PR #61 c6cf7de29bccfbeb343589a53b3614c0334a8729, Core v1.3.0 gelé et produit 0.1.0 inchangés. Le propriétaire valide le lot de qualification, pas encore l'écriture Atlas ni l'activation.
