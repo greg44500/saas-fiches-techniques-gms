@@ -1,3 +1,25 @@
+## Refonte structurante du référentiel métier Workspace — chantier futur (2026-12-20)
+
+Le propriétaire retient une cible métier de produits autonomes et privés par Workspace, sans Produit canonique parent ni Référence Produit intermédiaire : une identité Produit unique dans son Workspace, directement utilisable dans une fiche technique ; plusieurs fournisseurs, articles, conditionnements et prix historisés autorisés. Refonte de l'expérience de création/enrichissement et maintien de l'isolation tarifaire Dossier. Le [cadrage de référence](refonte/FICHEPILOT-REFERENTIEL-WORKSPACE.md) détaille les décisions D, recommandations R et arbitrages A, l'audit initial au SHA `824de0bc4d31f5da0e57f889dad4dfde36998194`, les impacts M-002/M-003 et M-001/M-004/M-005/M-006, la migration et l'exploitation, la sécurité, les tests de charge et la scalabilité.
+
+Complément propriétaire 2026-12-21 : conservation fonctionnelle maximale et qualité/sécurité obligatoires. P0/P1 doit produire la matrice de conservation fonction par fonction (section 2.4 du cadrage), avec arbitrage explicite des adaptations/remplacements/retraits, preuves de l'existant et critères de recette ; P6 exige les preuves de non-régression, d'intégrité, de sécurité, de maintenabilité, de qualité UX et de charge, sans retrait non approuvé ni régression critique.
+
+Phases proposées (une refonte cohérente, pas une PR par phase) :
+
+1. P0 : reprise, audit réel exhaustif et cartographie des dépendances ;
+2. P1 : arbitrage métier, identité, dimensions, UX, périmètre M-003 privé, droits et données existantes ;
+3. P2 : contrats techniques/API, schéma, migration et qualification ;
+4. P3 : backend M-002/M-003 ;
+5. P4 : modules dépendants et transition DB ;
+6. P5 : nouveaux workflows frontend et recette ;
+7. P6 : qualification globale, tests de charge, gates et GO d'intégration ;
+8. P7 : migration/déploiement contrôlés avec GO production distinct ;
+9. P8 : clôture et retrait différé du legacy si autorisé.
+
+**Statut : intégration documentaire autorisée uniquement ; développement de la refonte non lancé.** Les contrats et comportements en production restent en vigueur ; version produit 0.1.0, Core v1.3.0 gelé. Préserver la bêta existante ; ne pas réinitialiser Atlas ni rejouer first-install. Les sections PRE-BETA-003 ci-dessous retracent l'historique et ses réserves opérationnelles ; aucune de ces réserves n'est clôturée par le nouveau cadrage. Prochaine conversation : vérifier PR/gates et aligner le dépôt local par fast-forward après contrôle de l'état Git, puis P0/P1. Les priorités d'exploitation encore ouvertes restent à vérifier avec le propriétaire.
+
+---
+
 ## PRE-BETA-003 — passage à la première installation Atlas (2026-12-13)
 
 VPS, build initial, DNS, préflight, lecture transactionnelle Atlas et SMTP qualifiés au périmètre des preuves/confirmations du propriétaire ; détail et limites dans [BOOTSTRAP-DATABASE](../deployment/native/BOOTSTRAP-DATABASE.md). Prochaine séquence : tests du lot de garde Atlas, PR/gates, GO d'écriture, bootstrap vierge et contrôle indépendant, publication/activation du SHA qualifié, HTTPS et première connexion Fondateur. Sauvegardes/restauration, supervision, offre D-020 et conformité avant bêta réelle. Aucun nouveau module métier ni achat.
