@@ -93,6 +93,37 @@ Pas de refonte des mécanismes d'authentification, des comptes, du lifecycle des
 
 Une refonte visuelle globale de toute l'application n'est pas implicitement autorisée : ne modifier que les parcours et composants concernés, dans le respect des conventions UI/UX existantes.
 
+### 2.4. Exigence de conservation fonctionnelle, sécurité et qualité (décision du propriétaire, 2026-12-21)
+
+**Principe obligatoire : la refonte est une évolution du produit livré, pas une reconstruction au rabais.** Conserver autant que possible l'ensemble des fonctionnalités et la richesse métier déjà développées, y compris les fonctions moins visibles, les cas limites, les droits et les comportements des modules qui ne sont pas directement remaniés. Simplifier le parcours et le modèle cible n'autorise ni suppression par facilité, ni régression, ni contournement de sécurité. En revanche, ne pas maintenir artificiellement une primitive de gouvernance globale incompatible avec la cible : distinguer le besoin métier à préserver de son mécanisme de réalisation actuel.
+
+#### Inventaire et matrice de conservation obligatoires avant implémentation
+
+En P0, établir une matrice exhaustive, fondée sur le HEAD réel (code, API, schémas/index, contrats, UI, permissions, capabilities/quotas, tests et parcours observables), à confronter à la couverture historique dans [PRE-BETA-002 — couverture qualité métier](../audits/PRE-BETA-002-QUALITY-COVERAGE.md). Cette dernière constitue une référence historique à actualiser, pas la preuve de couverture au HEAD futur. Examiner aussi les fonctionnalités indirectes et leurs dépendances : M-001 à M-006, D-020, lifecycle, imports, exports, favoris, recherches, archivage/corbeilles, historique, audit, accessibilité, aide, plans et permissions. Ne pas limiter l'inventaire au catalogue ou aux écrans visibles.
+
+Pour chaque fonctionnalité ou invariant, consigner :
+
+| Champ de la matrice | Contenu attendu |
+|---|---|
+| Identifiant et besoin métier | Fonction existante, acteurs, cas d'usage, variantes et cas limites, contrat de référence. |
+| Preuve de l'existant | Code/API/écran et tests associés au SHA, état réellement observé, limites ou dette connue. |
+| Dépendances et risques | Modèles, index, liens et données, consommateurs, RBAC/capabilities/quotas, contexte Workspace/Dossier, migration et sécurité. |
+| Décision cible | Conserver à l'identique ; adapter en préservant le résultat métier ; remplacer par une solution équivalente ou meilleure démontrable ; retirer uniquement avec justification et validation explicite du propriétaire (dont suppressions déjà voulues de la hiérarchie et de la gouvernance globale). |
+| Justification et validation | Pourquoi ce choix, bénéfice, risque, alternatives rejetées, impact utilisateur, historique/compatibilité et décision propriétaire lorsque nécessaire. Ne pas déclarer une fonction équivalente sans preuve. |
+| Qualification | Scénarios normaux, négatifs, concurrence, droits, isolation, reprise, tests de non-régression et critères de recette ; résultats effectifs et SHA. |
+
+Un écart non arbitré bloque l'implémentation correspondante ; une suppression non approuvée ou une régression critique bloque la livraison. Le propriétaire valide la matrice cible avant P2/P3 et les écarts éventuels avant intégration. Réexaminer la matrice à chaque lot cohérent. Un composant devenu inutile peut être retiré après preuve de couverture du besoin ou décision explicite de fin de fonctionnalité ; ne pas assimiler conservation fonctionnelle à maintien de tout le code historique.
+
+#### Exigence d'ingénierie et preuve de qualité
+
+- Analyser les chaînes complètes, y compris les interactions entre modules et les parcours réels. Préférer les composants, services et primitives éprouvés lorsque adaptés ; refactoriser par responsabilité, supprimer les duplications et traiter la complexité réellement identifiée. Pas de raccourcis, dépendances inutiles, fichier monolithique ou nouvelle architecture sans justification. Comparer les solutions objectivement (simplicité, robustesse, intégrité, coût de maintenance, performance, évolutivité, risques et compatibilité).
+- Définir les invariants de référence et les résultats métier attendus avant les modifications ; établir la couverture de non-régression, comparer à données et contextes équivalents, notamment prix, rendement, unités, calculs, validations historiques, exports et optimisation. Les changements intentionnels validés sont distingués des régressions. Adapter et compléter les tests existants sans affaiblir leurs assertions de sécurité ou de comportement.
+- Faire une analyse de risques sécurité et de confidentialité (frontières de confiance, menaces, données, permissions, entrées et sorties, transactions et dépendances). Contrôler systématiquement la sécurité des API, l'isolation tenant/Dossier, les accès directs, les refus, les imports, l'audit, les secrets et la rétention. Tester des scénarios adversariaux et la concurrence ; aucune protection ne doit être levée pour faciliter le code ou les tests. Un défaut de sécurité critique ou un risque résiduel matériel non arbitré bloque la livraison.
+- Vérifier qualité UX (parcours simples, cohérents, accessibles, responsive, états vides/erreurs et reprise), cohérence des données, robustesse opérationnelle (sauvegarde, migration, restauration, supervision, erreurs) et performance/scalabilité avec volumes et charges représentatifs. Définir des seuils vérifiables avec le propriétaire ; ne pas se contenter d'une gate verte sur des fixtures réduites.
+- En P6, établir un dossier de preuve : matrice de conservation complétée, revue de code et sécurité, résultats locaux et GitHub liés au SHA exact, tests d'intégration et E2E, recette humaine, résultats d'intégrité/migration/restauration, audits des dépendances et mesures de charge ; écarts et dettes résiduelles explicitement acceptés. Une gate verte est nécessaire mais ne suffit pas à démontrer à elle seule la qualité du produit ou l'absence de vulnérabilité. Ne pas annoncer une garantie absolue de sécurité ; exiger les preuves adaptées et un GO sur le risque résiduel.
+
+Préserver les contraintes existantes de Core gelé, architecture métier modulaire, qualification locale par le propriétaire, une PR par lot cohérent, déploiement distinct et protection de la bêta.
+
 ## 3. Registre des décisions et des arbitrages
 
 Les statuts suivants évitent de présenter une recommandation comme déjà validée :
@@ -479,6 +510,11 @@ L'ordre backend/frontend peut être ajusté pour un parcours vertical cohérent 
 - [ ] Tests unitaires / intégration / frontend / E2E / charge / audit / gates réellement exécutés et réussis selon protocole signé au SHA exact.
 - [ ] Core gelé, version/provenance cohérentes, documents canoniques mis à jour, dette et compatibilité historique documentées.
 - [ ] Aucun changement de production sans GO dédié et procédure opérationnelle validée.
+
+### 11.2. Condition de passage spécifique à la conservation et à la qualité
+
+- [ ] P0/P1 : matrice de conservation par fonctionnalité et invariant (section 2.4) complète, écarts/retours métier et arbitrages validés avant implémentation.
+- [ ] P6 : chaque besoin conservé, adapté ou remplacé dispose d'une preuve de non-régression appropriée, chaque retrait est justifié et validé, aucun écart critique ou risque sécurité matériel non arbitré ne subsiste ; dossier de preuve de qualité et revue de code/sécurité soumis au propriétaire avant GO.
 
 ## 12. Git, versioning et méthode de collaboration
 

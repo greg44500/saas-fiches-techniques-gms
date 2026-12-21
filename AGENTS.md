@@ -83,6 +83,9 @@ Avant toute intervention liée au futur référentiel Produits, aux Fournisseurs
 
 Vérifier ensuite le HEAD réel, les contrats canoniques et les preuves de qualification. Le registre D/R/A distingue décisions cibles exprimées, recommandations et arbitrages encore requis. Le cadrage ne remplace pas les contrats actuellement en vigueur et ne vaut pas GO de développement. Reprendre par P0/P1 (audit et arbitrages), sans coder de point non validé. Core gelé en lecture seule ; préserver la bêta existante, les données, l'isolation Workspace/Dossier et les historiques. Respecter les GO séparés pour développement, intégration et migration/déploiement. Actualiser ROADMAP et REPRISE-CURRENT à chaque clôture de lot cohérent.
 
+
+Exigence du 2026-12-21 : conserver au maximum les fonctionnalités déjà développées. Avant implémentation, établir et faire valider la matrice de conservation (section 2.4 du cadrage) : preuve de l'existant, dépendances, conserver/adapter/remplacer/retirer, justification, impacts, critères de non-régression. Aucun retrait non approuvé. Qualification finale : preuves de non-régression, sécurité/tenancy, intégrité, qualité UX, maintenabilité et charge ; aucun risque matériel non arbitré ni régression critique accepté. Une gate verte seule ne suffit pas.
+
 ---
 
 ## 4. Frontière Core / métier — gel du dépôt Core (décision du propriétaire, 2026-12-02)

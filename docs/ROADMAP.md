@@ -2,6 +2,8 @@
 
 Le propriétaire retient une cible métier de produits autonomes et privés par Workspace, sans Produit canonique parent ni Référence Produit intermédiaire : une identité Produit unique dans son Workspace, directement utilisable dans une fiche technique ; plusieurs fournisseurs, articles, conditionnements et prix historisés autorisés. Refonte de l'expérience de création/enrichissement et maintien de l'isolation tarifaire Dossier. Le [cadrage de référence](refonte/FICHEPILOT-REFERENTIEL-WORKSPACE.md) détaille les décisions D, recommandations R et arbitrages A, l'audit initial au SHA `824de0bc4d31f5da0e57f889dad4dfde36998194`, les impacts M-002/M-003 et M-001/M-004/M-005/M-006, la migration et l'exploitation, la sécurité, les tests de charge et la scalabilité.
 
+Complément propriétaire 2026-12-21 : conservation fonctionnelle maximale et qualité/sécurité obligatoires. P0/P1 doit produire la matrice de conservation fonction par fonction (section 2.4 du cadrage), avec arbitrage explicite des adaptations/remplacements/retraits, preuves de l'existant et critères de recette ; P6 exige les preuves de non-régression, d'intégrité, de sécurité, de maintenabilité, de qualité UX et de charge, sans retrait non approuvé ni régression critique.
+
 Phases proposées (une refonte cohérente, pas une PR par phase) :
 
 1. P0 : reprise, audit réel exhaustif et cartographie des dépendances ;
